@@ -164,6 +164,10 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
         # Проверяем, что ID сообщений разные
         self.assertNotEqual(road_res["message_id"], rail_res["message_id"])
 
+        # Проверяем, что оффсет команды START закоммичен строго после успешной публикации всех веток
+        committed = self.transport.get_committed_messages()
+        self.assertEqual(len(committed), 1, "Оффсет START должен быть закоммичен после успешного завершения всех транспортов")
+
         await self.worker.stop()
         worker_task.cancel()
 
@@ -227,6 +231,10 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
         rail_res = results_by_transport["rail"]
         self.assertEqual(rail_res["payload"]["status"], TaskStatus.COMPLETED.value)
         self.assertGreater(len(rail_res["payload"]["graph"]["nodes"]), 0)
+
+        # Проверяем, что оффсет закоммичен, так как обе ветки отчитались в Kafka (одна completed, одна failed)
+        committed = self.transport.get_committed_messages()
+        self.assertEqual(len(committed), 1, "Оффсет START должен быть закоммичен при успешной отправке отчетов всех веток")
 
         await self.worker.stop()
         worker_task.cancel()
@@ -300,6 +308,81 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
 
         self.assertIn("road", canceled_transports)
         self.assertIn("rail", canceled_transports)
+
+        await self.worker.stop()
+        worker_task.cancel()
+
+    async def test_multi_transport_kafka_publish_failure_aborts_commit(self):
+        """
+        Проверяет защиту от потери результата (замечание к PR #115):
+        Если отправка в Kafka падает для одного из транспортов (даже при попытке отправить RESULT: failed),
+        воркер ни в коем случае НЕ коммитит оффсет команды START!
+        Оффсет должен остаться нескоммиченным, чтобы Go не зависал и Kafka могла передоставить задачу.
+        """
+        worker_task = asyncio.create_task(self.worker.start())
+
+        start_cmd = {
+            "message_id": "msg-multi-publish-fail-001",
+            "job_id": "job-multi-publish-fail",
+            "type": "START",
+            "payload": {
+                "area": {
+                    "first_point": {"latitude": 59.7950, "longitude": 30.3850},
+                    "second_point": {"latitude": 59.8240, "longitude": 30.4410},
+                },
+                "transports": ["road", "rail"],
+            },
+        }
+
+        original_send_event = self.worker.producer.send_event
+
+        async def failing_send_event(envelope):
+            # Если отправляется RESULT для road - имитируем фатальный сбой сети/Kafka
+            if envelope.type == EventType.RESULT.value and envelope.transport_type == "road":
+                raise ConnectionResetError("Kafka broker connection lost while sending road RESULT")
+            return await original_send_event(envelope)
+
+        with patch.object(self.worker.analysis_service, "run_analysis", return_value=self._create_mock_road_response()), \
+             patch.object(self.worker.producer, "send_event", side_effect=failing_send_event):
+
+            await self.transport.put_test_command(
+                "analysis.commands", "job-multi-publish-fail", start_cmd
+            )
+
+            # Ждем завершения подзадач
+            for _ in range(40):
+                await asyncio.sleep(0.1)
+                results = [
+                    m for _, m in self.transport.get_sent_messages("analysis.results")
+                    if m.get("type") == EventType.RESULT.value
+                ]
+                if len(results) >= 1:
+                    await asyncio.sleep(0.2)
+                    break
+
+        # Проверяем:
+        # 1. Ж/Д результат успешно опубликован в Kafka
+        sent_messages = [m for _, m in self.transport.get_sent_messages("analysis.results")]
+        rail_results = [
+            m for m in sent_messages
+            if m.get("type") == EventType.RESULT.value and m.get("transport_type") == "rail"
+        ]
+        self.assertEqual(len(rail_results), 1, "Ж/Д результат должен быть опубликован")
+
+        # 2. Авто результат НЕ опубликован из-за сбоя сети
+        road_results = [
+            m for m in sent_messages
+            if m.get("type") == EventType.RESULT.value and m.get("transport_type") == "road"
+        ]
+        self.assertEqual(len(road_results), 0, "Авто результат не должен быть опубликован из-за сбоя")
+
+        # 3. КРИТИЧНО: Оффсет команды START НЕ закоммичен!
+        committed = self.transport.get_committed_messages()
+        self.assertEqual(
+            len(committed),
+            0,
+            "Оффсет команды START НЕ должен коммититься, если публикация хотя бы одной ветки упала!",
+        )
 
         await self.worker.stop()
         worker_task.cancel()

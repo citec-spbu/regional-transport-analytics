@@ -309,7 +309,7 @@ class AnalysisWorker:
                     message=err_msg,
                     transport_type=transport,
                 )
-                return
+                return transport
 
             log_graph = response.graph_object
             if log_graph is None:
@@ -373,6 +373,7 @@ class AnalysisWorker:
                 transport_type=transport,
             )
             print(f"[+] Задача {job_id} ({transport}): отправлен RESULT со статусом {result_payload.status}.")
+            return transport
 
         except TaskCancelledException:
             print(f"[*] Вычисление {transport} для задачи {job_id} остановлено по отмене.")
@@ -386,6 +387,7 @@ class AnalysisWorker:
                 status=TaskStatus.CANCELED.value,
                 transport_type=transport,
             )
+            return transport
 
         except Exception as unhandled_err:
             print(f"[-] Непредвиденная ошибка в подзадаче {transport} для {job_id}: {unhandled_err}", file=sys.stderr)
@@ -395,6 +397,7 @@ class AnalysisWorker:
                 message=f"Внутренняя ошибка сервиса ({transport}): {unhandled_err}",
                 transport_type=transport,
             )
+            return transport
 
     async def _run_analysis_pipeline(
         self,
@@ -406,7 +409,9 @@ class AnalysisWorker:
         """
         Координирует параллельный запуск анализа по каждому запрошенному виду транспорта.
         Результат каждого транспорта отправляется мгновенно по мере готовности в отдельном RESULT.
-        Оффсет сообщения START коммитится строго после завершения всех запрошенных транспортов.
+        Оффсет сообщения START коммитится строго после успешной публикации результата КАЖДОЙ ветки.
+        Если отправка в Kafka упала (в gather вернулось Exception), оффсет НЕ коммитится,
+        чтобы Go-оркестратор не зависал и Kafka могла повторно доставить команду.
         """
         try:
             tasks = [
@@ -420,9 +425,27 @@ class AnalysisWorker:
                 )
                 for t in payload.transports
             ]
-            await asyncio.gather(*tasks, return_exceptions=True)
+            results = await asyncio.gather(*tasks, return_exceptions=True)
 
-            # Manual Commit оффсета только после завершения всех транспортов (Issue 1)
+            # 1. Проверяем результаты выполнения веток на наличие исключений (сбой публикации в Kafka)
+            errors = [r for r in results if isinstance(r, Exception)]
+            if errors:
+                print(
+                    f"[-] Ошибка публикации результата для задачи {job_id}: {errors[0]}. "
+                    f"Оффсет START НЕ коммитится для предотвращения зависания Go-оркестратора.",
+                    file=sys.stderr,
+                )
+                raise errors[0]
+
+            # 2. Убеждаемся, что абсолютно каждая запрошенная ветка успешно опубликовала результат
+            published_transports = {r for r in results if isinstance(r, str)}
+            missing_transports = set(payload.transports) - published_transports
+            if missing_transports:
+                err_msg = f"Не все ветки опубликовали результаты для {job_id}: пропущены {missing_transports}"
+                print(f"[-] {err_msg}", file=sys.stderr)
+                raise RuntimeError(err_msg)
+
+            # 3. Manual Commit оффсета только после успешной публикации результата КАЖДОЙ ветки
             if ctx is not None:
                 await self.transport.commit(ctx)
 
