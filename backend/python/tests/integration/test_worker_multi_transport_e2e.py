@@ -386,3 +386,155 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
 
         await self.worker.stop()
         worker_task.cancel()
+
+    async def test_publish_event_retry_success(self):
+        """
+        Проверяет явный повтор публикации события (retry mechanism):
+        Если отправка в Kafka временно падает на первой попытке, но проходит на второй,
+        событие успешно доставляется и оффсет подтверждается.
+        """
+        worker_task = asyncio.create_task(self.worker.start())
+
+        start_cmd = {
+            "message_id": "msg-retry-test-001",
+            "job_id": "job-retry-success",
+            "type": "START",
+            "payload": {
+                "area": {
+                    "first_point": {"latitude": 59.7950, "longitude": 30.3850},
+                    "second_point": {"latitude": 59.8240, "longitude": 30.4410},
+                },
+                "transports": ["rail"],
+            },
+        }
+
+        original_send_event = self.worker.producer.send_event
+        attempt_counter = {"count": 0}
+
+        async def flaky_send_event(envelope):
+            if envelope.type == EventType.RESULT.value:
+                attempt_counter["count"] += 1
+                if attempt_counter["count"] == 1:
+                    raise ConnectionResetError("Temporary broker disconnect on attempt 1")
+            return await original_send_event(envelope)
+
+        with patch.object(self.worker.producer, "send_event", side_effect=flaky_send_event):
+            await self.transport.put_test_command(
+                "analysis.commands", "job-retry-success", start_cmd
+            )
+
+            for _ in range(40):
+                await asyncio.sleep(0.1)
+                sent = [
+                    m for _, m in self.transport.get_sent_messages("analysis.results")
+                    if m.get("type") == EventType.RESULT.value
+                ]
+                if len(sent) >= 1:
+                    break
+
+        self.assertGreaterEqual(attempt_counter["count"], 2, "Должен был сработать повтор отправки")
+        sent_results = [
+            m for _, m in self.transport.get_sent_messages("analysis.results")
+            if m.get("type") == EventType.RESULT.value
+        ]
+        self.assertEqual(len(sent_results), 1, "Результат должен быть успешно доставлен после ретрая")
+        committed = self.transport.get_committed_messages()
+        self.assertEqual(len(committed), 1, "Оффсет должен быть успешно закоммичен")
+
+        await self.worker.stop()
+        worker_task.cancel()
+
+    async def test_out_of_order_jobs_partition_leapfrog_prevention(self):
+        """
+        Проверяет защиту от перескакивания оффсетов между асинхронными задачами в одной партиции:
+        Задача 1 (offset 1, долгая) и Задача 2 (offset 2, быстрая).
+        Когда Задача 2 завершается первой, её оффсет 2 НЕ должен коммититься в Kafka, пока Задача 1 выполняется.
+        Когда Задача 1 завершается, коммитится максимальный оффсет 2.
+        """
+        worker_task = asyncio.create_task(self.worker.start())
+
+        start_cmd_1 = {
+            "message_id": "msg-job-slow-001",
+            "job_id": "job-slow",
+            "type": "START",
+            "payload": {
+                "area": {
+                    "first_point": {"latitude": 59.7950, "longitude": 30.3850},
+                    "second_point": {"latitude": 59.8240, "longitude": 30.4410},
+                },
+                "transports": ["rail"],
+            },
+        }
+
+        start_cmd_2 = {
+            "message_id": "msg-job-fast-002",
+            "job_id": "job-fast",
+            "type": "START",
+            "payload": {
+                "area": {
+                    "first_point": {"latitude": 59.7950, "longitude": 30.3850},
+                    "second_point": {"latitude": 59.8240, "longitude": 30.4410},
+                },
+                "transports": ["rail"],
+            },
+        }
+
+        slow_event = asyncio.Event()
+        original_single_pipeline = self.worker._run_single_transport_pipeline
+
+        async def controlled_pipeline(job_id, transport, payload, token):
+            if job_id == "job-slow":
+                await slow_event.wait()
+            return await original_single_pipeline(job_id, transport, payload, token)
+
+        with patch.object(self.worker, "_run_single_transport_pipeline", side_effect=controlled_pipeline):
+            # Отправляем задачу 1 (получит offset 1)
+            await self.transport.put_test_command("analysis.commands", "job-slow", start_cmd_1)
+            # Отправляем задачу 2 (получит offset 2)
+            await self.transport.put_test_command("analysis.commands", "job-fast", start_cmd_2)
+
+            # Ждем завершения быстрой задачи job-fast
+            for _ in range(40):
+                await asyncio.sleep(0.1)
+                sent_fast = [
+                    m for _, m in self.transport.get_sent_messages("analysis.results")
+                    if m.get("job_id") == "job-fast" and m.get("type") == EventType.RESULT.value
+                ]
+                if len(sent_fast) >= 1:
+                    break
+
+            # КРИТИЧЕСКАЯ ПРОВЕРКА: job-fast завершился, но его оффсет НЕ должен быть закоммичен,
+            # так как job-slow (с меньшим оффсетом) ещё выполняется в той же партиции!
+            committed_so_far = self.transport.get_committed_messages()
+            self.assertEqual(
+                len(committed_so_far),
+                0,
+                "Оффсет быстрой задачи НЕ должен перепрыгивать через незавершенную медленную задачу в той же партиции!",
+            )
+
+            # Разблокируем медленную задачу
+            slow_event.set()
+
+            # Ждем завершения медленной задачи
+            for _ in range(40):
+                await asyncio.sleep(0.1)
+                sent_slow = [
+                    m for _, m in self.transport.get_sent_messages("analysis.results")
+                    if m.get("job_id") == "job-slow" and m.get("type") == EventType.RESULT.value
+                ]
+                if len(sent_slow) >= 1:
+                    await asyncio.sleep(0.1)
+                    break
+
+            # Теперь обе задачи завершены: оффсет должен быть закоммичен вплоть до оффсета 2
+            committed_final = self.transport.get_committed_messages()
+            self.assertGreaterEqual(
+                len(committed_final),
+                1,
+                "После завершения медленной задачи непрерывный оффсет должен быть закоммичен в Kafka",
+            )
+            max_committed_offset = max(c.offset for c in committed_final)
+            self.assertEqual(max_committed_offset, 2, "Должен быть закоммичен оффсет 2")
+
+        await self.worker.stop()
+        worker_task.cancel()

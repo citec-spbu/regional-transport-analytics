@@ -37,6 +37,7 @@ from graph_service.kafka.schemas import (
 from graph_service.kafka.consumer import CommandConsumer
 from graph_service.kafka.producer import EventProducer
 from graph_service.kafka.transport import KafkaTransportInterface
+from graph_service.kafka.offset_tracker import PartitionOffsetTracker
 
 
 class AnalysisWorker:
@@ -54,7 +55,8 @@ class AnalysisWorker:
         self.transport = transport
         self.repository = repository or MemoryJobRepository()
         self.analysis_service = analysis_service or TerritoryAnalysisService()
-        self.consumer = CommandConsumer(transport=self.transport)
+        self.offset_tracker = PartitionOffsetTracker()
+        self.consumer = CommandConsumer(transport=self.transport, offset_tracker=self.offset_tracker)
         self.producer = EventProducer(transport=self.transport)
 
         # Активные задачи в процессе вычисления (job_id -> CancellationToken)
@@ -84,6 +86,62 @@ class AnalysisWorker:
         await self.transport.stop()
         print("[*] Kafka AnalysisWorker остановлен.")
 
+    async def _commit_offset(self, ctx: Optional[Any]) -> None:
+        """
+        Подтверждает оффсет сообщения через PartitionOffsetTracker,
+        гарантируя, что оффсеты в одной партиции коммитятся строго монотонно
+        и не перескакивают через необработанные или упавшие сообщения.
+        """
+        if ctx is None:
+            return
+        committable_ctx = await self.offset_tracker.mark_completed(ctx)
+        if committable_ctx is not None:
+            await self.transport.commit(committable_ctx)
+
+    async def _mark_offset_failed(self, ctx: Optional[Any]) -> None:
+        """
+        Фиксирует сбой обработки сообщения в PartitionOffsetTracker,
+        блокируя коммит последующих оффсетов по данной партиции.
+        """
+        if ctx is None:
+            return
+        await self.offset_tracker.mark_failed(ctx)
+
+    async def _send_event_with_retry(
+        self,
+        envelope: KafkaEnvelope,
+        max_retries: int = 3,
+        initial_delay_sec: float = 0.5,
+        backoff_factor: float = 2.0,
+    ) -> None:
+        """
+        Отправляет событие в Kafka с автоматическим повтором при временных сбоях сети/брокера.
+        """
+        delay = initial_delay_sec
+        last_exception = None
+
+        for attempt in range(1, max_retries + 1):
+            try:
+                await self.producer.send_event(envelope)
+                return
+            except Exception as err:
+                last_exception = err
+                print(
+                    f"[!] Сбой отправки события {envelope.type} ({envelope.transport_type or 'all'}) "
+                    f"в Kafka (попытка {attempt}/{max_retries}): {err}",
+                    file=sys.stderr,
+                )
+                if attempt < max_retries:
+                    await asyncio.sleep(delay)
+                    delay *= backoff_factor
+
+        print(
+            f"[-] Не удалось отправить событие {envelope.type} ({envelope.transport_type or 'all'}) "
+            f"в Kafka после {max_retries} попыток: {last_exception}",
+            file=sys.stderr,
+        )
+        raise last_exception
+
     async def handle_command(self, envelope: KafkaEnvelope, ctx: Optional[Any] = None) -> None:
         """
         Маршрутизирует входящую команду (START или CANCEL) с сохранением контекста оффсета.
@@ -97,7 +155,7 @@ class AnalysisWorker:
         else:
             print(f"[!] Получена неизвестная команда: '{cmd_type}' для задачи {envelope.job_id}")
             if ctx is not None:
-                await self.transport.commit(ctx)
+                await self._commit_offset(ctx)
 
     async def _handle_start(self, envelope: KafkaEnvelope, ctx: Optional[Any] = None) -> None:
         """
@@ -114,16 +172,16 @@ class AnalysisWorker:
             if job_id in self._active_tokens:
                 print(f"[*] Задача {job_id} уже выполняется в данный момент. Пропускаем дубликат.")
                 if ctx is not None:
-                    await self.transport.commit(ctx)
+                    await self._commit_offset(ctx)
                 return
 
             saved_result = self.repository.get_saved_result(job_id)
             if saved_result:
                 print(f"[*] Сообщение {message_id} уже обработано ранее. Повторная отправка сохраненного результата.")
                 res_envelope = KafkaEnvelope.from_dict(saved_result)
-                await self.producer.send_event(res_envelope)
+                await self._send_event_with_retry(res_envelope)
                 if ctx is not None:
-                    await self.transport.commit(ctx)
+                    await self._commit_offset(ctx)
                 return
 
             print(f"[!] Сообщение {message_id} было получено ранее, но результат не был сохранен. Повторяем вычисления.")
@@ -132,7 +190,7 @@ class AnalysisWorker:
         if job_id in self._active_tokens:
             print(f"[!] Задача {job_id} уже выполняется. Повторный запуск проигнорирован.")
             if ctx is not None:
-                await self.transport.commit(ctx)
+                await self._commit_offset(ctx)
             return
 
         # 3. Валидация входных данных команды START
@@ -146,7 +204,7 @@ class AnalysisWorker:
                 message=str(val_err),
             )
             if ctx is not None:
-                await self.transport.commit(ctx)
+                await self._commit_offset(ctx)
             return
 
         initial_transport = start_payload.get_transport_type()
@@ -162,7 +220,7 @@ class AnalysisWorker:
                 transport_type=initial_transport,
             )
             if ctx is not None:
-                await self.transport.commit(ctx)
+                await self._commit_offset(ctx)
             return
 
         # 4. Регистрация токена отмены и фиксация message_id
@@ -242,7 +300,7 @@ class AnalysisWorker:
 
         # Команда отмены обработана — подтверждаем её оффсет
         if ctx is not None:
-            await self.transport.commit(ctx)
+            await self._commit_offset(ctx)
 
     async def _run_single_transport_pipeline(
         self,
@@ -365,7 +423,7 @@ class AnalysisWorker:
                 payload=result_payload.to_dict(),
                 transport_type=transport,
             )
-            await self.producer.send_event(result_envelope)
+            await self._send_event_with_retry(result_envelope)
             self.repository.save_job_state(
                 job_id=job_id,
                 status=result_payload.status,
@@ -435,6 +493,8 @@ class AnalysisWorker:
                     f"Оффсет START НЕ коммитится для предотвращения зависания Go-оркестратора.",
                     file=sys.stderr,
                 )
+                if ctx is not None:
+                    await self._mark_offset_failed(ctx)
                 raise errors[0]
 
             # 2. Убеждаемся, что абсолютно каждая запрошенная ветка успешно опубликовала результат
@@ -443,11 +503,13 @@ class AnalysisWorker:
             if missing_transports:
                 err_msg = f"Не все ветки опубликовали результаты для {job_id}: пропущены {missing_transports}"
                 print(f"[-] {err_msg}", file=sys.stderr)
+                if ctx is not None:
+                    await self._mark_offset_failed(ctx)
                 raise RuntimeError(err_msg)
 
             # 3. Manual Commit оффсета только после успешной публикации результата КАЖДОЙ ветки
             if ctx is not None:
-                await self.transport.commit(ctx)
+                await self._commit_offset(ctx)
 
         finally:
             self._active_tokens.pop(job_id, None)
@@ -469,7 +531,10 @@ class AnalysisWorker:
             payload=payload,
             transport_type=transport_type,
         )
-        await self.producer.send_event(envelope)
+        if status == TaskStatus.CANCELED.value:
+            await self._send_event_with_retry(envelope)
+        else:
+            await self.producer.send_event(envelope)
 
     async def _emit_failed_result(
         self,
@@ -479,7 +544,7 @@ class AnalysisWorker:
         transport_type: Optional[str] = None,
     ) -> None:
         """
-        Отправляет событие RESULT failed в топик analysis.results.
+        Отправляет событие RESULT failed в топик analysis.results с retry.
         """
         payload = ResultEventPayload(
             status=TaskStatus.FAILED.value,
@@ -493,7 +558,7 @@ class AnalysisWorker:
             payload=payload,
             transport_type=transport_type,
         )
-        await self.producer.send_event(envelope)
+        await self._send_event_with_retry(envelope)
         self.repository.save_job_state(
             job_id=job_id,
             status=TaskStatus.FAILED.value,
