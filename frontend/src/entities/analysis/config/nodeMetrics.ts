@@ -51,7 +51,7 @@ export function getNodeMetricRows(
   if (type === 'warehouse' || type === 'intersection') {
     for (const name of OBJECT_METRICS[type]) {
       const metric = ownMetrics.find((entry) => entry.name === name);
-      if (metric) rows.push({ id: name, value: metric.value });
+      rows.push({ id: name, value: metric?.value ?? null });
     }
   }
   return rows;

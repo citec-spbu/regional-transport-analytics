@@ -17,7 +17,7 @@ export function MetricSelect({ availableNames, value, onChange }: MetricSelectPr
           return (
             <option key={name} value={name} disabled={!available}>
               {getMetricLabel(name)}
-              {available ? '' : ' — Нет данных'}
+              {available ? '' : ' — не рассчитано'}
             </option>
           );
         })}

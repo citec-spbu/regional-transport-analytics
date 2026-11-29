@@ -319,10 +319,9 @@ function JobResult({ jobId }: { jobId: string }) {
         onChange={setMetric}
       />
       {panelModes.map((mode) => {
-        const rows = getRegionMetricRows(mode, globalMetrics.get(mode));
-        const work = job?.working_statuses?.find(({ transport_type }) => transport_type === mode);
-        const waitingForMetrics =
-          !isFinal && !requestFailed && !work?.error && !work?.metrics_available;
+        const values = globalMetrics.get(mode);
+        if (!values?.size) return null;
+        const rows = getRegionMetricRows(mode, values);
         return (
           <section key={mode}>
             <h4>Показатели · {LAYER_LABELS[mode]}</h4>
@@ -337,11 +336,7 @@ function JobResult({ jobId }: { jobId: string }) {
                 {rows.map(({ id, label, value }) => (
                   <tr key={id}>
                     <th scope="row">{label}</th>
-                    <td>
-                      {waitingForMetrics && value === undefined
-                        ? 'Ожидаем расчёт'
-                        : formatMetricValue(id, value)}
-                    </td>
+                    <td>{formatMetricValue(id, value)}</td>
                   </tr>
                 ))}
               </tbody>
