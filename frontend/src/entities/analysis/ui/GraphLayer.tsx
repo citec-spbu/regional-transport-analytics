@@ -10,6 +10,9 @@ import { nodeColor, type NodeMetricScale } from '../lib/nodeColor';
 import type { Graph, GraphTransportMode, NodeSelection } from '../model/types';
 import { GraphNodeMarker } from './GraphNodeMarker';
 
+/** Цвет подъезда склада к дороге (как у маркера склада). */
+const WAREHOUSE_COLOR = '#6D4BD1';
+
 const toLatLng = ([lng, lat]: Position): LatLngTuple => [lat, lng];
 
 interface GraphLayerProps {
@@ -35,22 +38,39 @@ export function GraphLayer({
     const bounds = latLngBounds([]);
     const segmentIds = new Set<string>();
     const positionsByNodeId = new Map(graph.nodes.map(({ id, position }) => [id, position]));
-    const lines: { id: string; mode: GraphTransportMode; positions: LatLngTuple[] }[] = [];
+
+    const lines: {
+      id: string;
+      mode: GraphTransportMode;
+      positions: LatLngTuple[];
+      isConnector: boolean;
+    }[] = [];
 
     for (const edge of graph.edges) {
       const { id, segment_id, geometry, attributes } = edge;
       const mode = getEdgeTransport(edge);
-      if (attributes?.edge_type === 'access_connector') continue;
-      const segmentKey = segment_id ? `${mode}:${segment_id}` : undefined;
-      if (segmentKey && segmentIds.has(segmentKey)) continue;
+      const isConnector = attributes?.edge_type === 'access_connector';
+
+      // Подъезды к складам — только для автомобильного графа.
+      if (mode === 'rail' && isConnector) continue;
 
       const source = positionsByNodeId.get(edge.source);
       const target = positionsByNodeId.get(edge.target);
       const coordinates =
-        geometry && geometry.length >= 2 ? geometry : source && target && [source, target];
+        geometry && geometry.length >= 2
+          ? geometry
+          : source && target
+            ? [source, target]
+            : undefined;
+
       if (!coordinates) continue;
+
+      const segmentKey = !isConnector && segment_id ? `${mode}:${segment_id}` : undefined;
+      if (segmentKey && segmentIds.has(segmentKey)) continue;
+
       const positions = coordinates.map(toLatLng);
-      lines.push({ id, mode, positions });
+      lines.push({ id, mode, positions, isConnector });
+
       for (const position of positions) bounds.extend(position);
       if (segmentKey) segmentIds.add(segmentKey);
     }
@@ -68,10 +88,8 @@ export function GraphLayer({
 
   const southWest = bounds.getSouthWest();
   const northEast = bounds.getNorthEast();
-  const south = southWest?.lat;
-  const west = southWest?.lng;
-  const north = northEast?.lat;
-  const east = northEast?.lng;
+  const { lat: south, lng: west } = southWest ?? {};
+  const { lat: north, lng: east } = northEast ?? {};
 
   useEffect(() => {
     if (south === undefined || west === undefined || north === undefined || east === undefined) {
@@ -103,13 +121,23 @@ export function GraphLayer({
               pathOptions={{ ...GRAPH_LINE_STYLES.rail, color: '#fff', weight: 5 }}
             />
           ))}
+
       {lines
         .filter(({ mode }) => visibleModes.includes(mode))
-        .map(({ id, mode, positions }) => (
+        .map(({ id, mode, positions, isConnector }) => (
           <Polyline
             key={`${mode}:${id}`}
             positions={positions}
-            pathOptions={GRAPH_LINE_STYLES[mode]}
+            pathOptions={
+              isConnector
+                ? {
+                    color: WAREHOUSE_COLOR,
+                    weight: 3,
+                    dashArray: '6 6',
+                    opacity: 0.9,
+                  }
+                : GRAPH_LINE_STYLES[mode]
+            }
           />
         ))}
 
@@ -131,6 +159,7 @@ export function GraphLayer({
             )}
           </Tooltip>
         );
+
         if (mode === 'rail' || type === 'intersection') {
           return (
             <GraphNodeMarker
@@ -146,6 +175,7 @@ export function GraphLayer({
             </GraphNodeMarker>
           );
         }
+
         return (
           <CircleMarker
             key={node.id}
