@@ -207,6 +207,17 @@ function JobResult({ jobId }: { jobId: string }) {
   const canceled = job?.status === 'canceled';
   const failed = job?.status === 'failed';
   const isWaiting = !requestFailed && !hasGraph && (!isFinal || isLoadingResult);
+  const savedAnalysis = state as { jobId?: unknown; transports?: unknown } | null;
+  const requestedTransports =
+    savedAnalysis?.jobId === jobId && Array.isArray(savedAnalysis.transports)
+      ? savedAnalysis.transports
+      : [];
+  const reportedTransports = job?.working_statuses?.map(({ transport_type }) => transport_type);
+  const selectedModes = reportedTransports?.length ? reportedTransports : requestedTransports;
+  const panelModes = [...new Set([...selectedModes, ...modes, ...globalMetrics.keys()])].filter(
+    (mode): mode is GraphTransportMode => mode === 'road' || mode === 'rail'
+  );
+  const legendModes = isWaiting && !isFinal ? panelModes : visibleModes;
   const showRequestFailure = !canceled && requestFailed && !hasGraph;
   const changeArea = <Button onClick={() => navigate('/start')}>Начать новый анализ</Button>;
   const cancelControl = job && !isFinal && cancellation.type !== 'already_finished' && (
@@ -280,14 +291,15 @@ function JobResult({ jobId }: { jobId: string }) {
       )}
       {graph && !graph.nodes.length && <p>Граф в выбранной области пуст.</p>}
 
-      {modes.length > 0 && (
+      {panelModes.length > 0 && (
         <fieldset className={styles.layers}>
           <legend>Слои карты</legend>
-          {modes.map((mode) => (
+          {panelModes.map((mode) => (
             <label key={mode}>
               <input
                 type="checkbox"
-                checked={visibleModes.includes(mode)}
+                checked={!hiddenModes.includes(mode)}
+                disabled={!modes.includes(mode)}
                 onChange={(event) => setLayerVisibility(mode, event.target.checked)}
               />
               {LAYER_LABELS[mode]}
@@ -302,32 +314,41 @@ function JobResult({ jobId }: { jobId: string }) {
         value={metric}
         onChange={setMetric}
       />
-      {[...globalMetrics].map(([mode, values]) => (
-        <section key={mode}>
-          <h4>Показатели · {LAYER_LABELS[mode]}</h4>
-          <table className={styles.metricsTable}>
-            <thead>
-              <tr>
-                <th scope="col">Показатель</th>
-                <th scope="col">Значение</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...new Set([...REGION_METRIC_NAMES, ...values.keys()])]
-                .filter((name) => values.has(name))
-                .map((name) => (
+      {panelModes.map((mode) => {
+        const values = globalMetrics.get(mode);
+        const names =
+          mode === 'road'
+            ? REGION_METRIC_NAMES
+            : ['station_count', 'switch_count', 'total_rail_length_km'];
+        const work = job?.working_statuses?.find(({ transport_type }) => transport_type === mode);
+        const waitingForMetrics =
+          !isFinal && !requestFailed && !work?.error && !work?.metrics_available;
+        return (
+          <section key={mode}>
+            <h4>Показатели · {LAYER_LABELS[mode]}</h4>
+            <table className={styles.metricsTable}>
+              <thead>
+                <tr>
+                  <th scope="col">Показатель</th>
+                  <th scope="col">Значение</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...new Set([...names, ...(values?.keys() ?? [])])].map((name) => (
                   <tr key={name}>
                     <th scope="row">{getMetricLabel(name)}</th>
-                    <td>{formatMetricValue(name, values.get(name))}</td>
+                    <td>
+                      {waitingForMetrics && !values?.has(name)
+                        ? 'Ожидаем расчёт'
+                        : formatMetricValue(name, values?.get(name))}
+                    </td>
                   </tr>
                 ))}
-            </tbody>
-          </table>
-        </section>
-      ))}
-      {hasGraph && globalMetrics.size === 0 && !isFinal && !requestFailed && (
-        <p className={styles.muted}>Ожидаем значения метрик.</p>
-      )}
+              </tbody>
+            </table>
+          </section>
+        );
+      })}
     </>
   );
 
@@ -340,11 +361,11 @@ function JobResult({ jobId }: { jobId: string }) {
         bounds={bounds}
         showRegions={false}
         legend={
-          visibleModes.length > 0 && (
+          legendModes.length > 0 && (
             <GraphLegend
               colorBy={metric || undefined}
               nodes={visibleNodes}
-              visibleModes={visibleModes}
+              visibleModes={legendModes}
               metrics={nodeMetrics}
             />
           )
