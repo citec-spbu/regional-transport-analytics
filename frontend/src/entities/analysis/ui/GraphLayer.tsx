@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo } from 'react';
 import { latLngBounds, type LatLngTuple } from 'leaflet';
 import { CircleMarker, Polyline, Tooltip, useMap } from 'react-leaflet';
@@ -36,24 +37,53 @@ export function GraphLayer({
   const { bounds, lines, markers } = useMemo(() => {
     const bounds = latLngBounds([]);
     const segmentIds = new Set<string>();
-    const positionsByNodeId = new Map(graph.nodes.map(({ id, position }) => [id, position]));
-    const lines: { id: string; mode: GraphTransportMode; positions: LatLngTuple[] }[] = [];
+
+    const positionsByNodeId = new Map(
+      graph.nodes.map(({ id, position }) => [id, position])
+    );
+
+    const lines: {
+      id: string;
+      mode: GraphTransportMode;
+      positions: LatLngTuple[];
+      isConnector: boolean;
+    }[] = [];
 
     for (const edge of graph.edges) {
       const { id, segment_id, geometry, attributes } = edge;
       const mode = getEdgeTransport(edge);
-      if (attributes?.edge_type === 'access_connector') continue;
-      const segmentKey = segment_id ? `${mode}:${segment_id}` : undefined;
-      if (segmentKey && segmentIds.has(segmentKey)) continue;
+      const isConnector = attributes?.edge_type === 'access_connector';
 
+      // Подъезды к складам отображаем только для автомобильного графа.
+      if (mode === 'rail' && isConnector) continue;
+
+      // Если геометрия ребра отсутствует, используем координаты его вершин.
       const source = positionsByNodeId.get(edge.source);
       const target = positionsByNodeId.get(edge.target);
       const coordinates =
-        geometry && geometry.length >= 2 ? geometry : source && target && [source, target];
+        geometry && geometry.length >= 2
+          ? geometry
+          : source && target
+            ? [source, target]
+            : undefined;
+
       if (!coordinates) continue;
+
+      // Дедупликация обычных участков сети.
+      // Для подъездов к складам она не применяется.
+      const segmentKey =
+        !isConnector && segment_id ? `${mode}:${segment_id}` : undefined;
+
+      if (segmentKey && segmentIds.has(segmentKey)) continue;
+
       const positions = coordinates.map(toLatLng);
-      lines.push({ id, mode, positions });
-      for (const position of positions) bounds.extend(position);
+
+      lines.push({ id, mode, positions, isConnector });
+
+      for (const position of positions) {
+        bounds.extend(position);
+      }
+
       if (segmentKey) segmentIds.add(segmentKey);
     }
 
@@ -79,6 +109,7 @@ export function GraphLayer({
     if (south === undefined || west === undefined || north === undefined || east === undefined) {
       return;
     }
+
     map.fitBounds(
       [
         [south, west],
@@ -99,11 +130,20 @@ export function GraphLayer({
     <>
       {lines
         .filter(({ mode }) => visibleModes.includes(mode))
-        .map(({ id, mode, positions }) => (
+        .map(({ id, mode, positions, isConnector }) => (
           <Polyline
             key={`${mode}:${id}`}
             positions={positions}
-            pathOptions={GRAPH_LINE_STYLES[mode]}
+            pathOptions={
+              isConnector
+                ? {
+                    color: WAREHOUSE_COLOR,
+                    weight: 3,
+                    dashArray: '6 6',
+                    opacity: 0.9,
+                  }
+                : GRAPH_LINE_STYLES[mode]
+            }
           />
         ))}
 
@@ -114,17 +154,23 @@ export function GraphLayer({
         const selected = selection?.id === id;
         const radius = warehouse ? 9 : 6;
         const value = values.get(node.id);
+
         const defaultColor =
           mode === 'rail'
             ? GRAPH_LINE_STYLES.rail.color
             : warehouse
               ? WAREHOUSE_COLOR
               : INTERSECTION_COLOR;
+
         const color = value === undefined ? defaultColor : nodeColor(value, min, max);
         const events = { click: () => onNodeSelect({ id }) };
+
         const tooltip = colorBy && value !== undefined && (
-          <Tooltip>{`${getMetricLabel(colorBy)}: ${formatMetricValue(colorBy, value)}`}</Tooltip>
+          <Tooltip>
+            {`${getMetricLabel(colorBy)}: ${formatMetricValue(colorBy, value)}`}
+          </Tooltip>
         );
+
         if (mode === 'rail') {
           return (
             <RailNodeMarker
@@ -139,6 +185,7 @@ export function GraphLayer({
             </RailNodeMarker>
           );
         }
+
         return (
           <CircleMarker
             key={node.id}

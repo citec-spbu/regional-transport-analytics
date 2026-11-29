@@ -60,6 +60,12 @@
   border-top: 3px dashed;
 }
 
+.accessConnector {
+  height: 0;
+  border-top: 3px dashed #6d4bd1;
+  opacity: 0.9;
+}
+
 .railNode {
   width: 14px;
   height: 14px;

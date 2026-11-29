@@ -31,6 +31,10 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: Grap
               <span>Перекрёстки</span>
             </li>
             <li className={styles.row}>
+              <span className={styles.accessConnector} aria-hidden="true" />
+              <span>Привязка склада к дорожному графу</span>
+            </li>
+            <li className={styles.row}>
               <span
                 className={styles.road}
                 style={{ backgroundColor: GRAPH_LINE_STYLES.road.color }}
