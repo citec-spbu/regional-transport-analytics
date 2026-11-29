@@ -21,6 +21,7 @@ from .consumer import CommandConsumer
 from .producer import EventProducer
 from .transport import KafkaTransportInterface, MockKafkaTransport, AioKafkaTransport
 from .worker import AnalysisWorker, run_worker_async, run_worker_cli
+from .offset_tracker import PartitionOffsetTracker
 
 __all__ = [
     "CommandType",
@@ -48,4 +49,5 @@ __all__ = [
     "AnalysisWorker",
     "run_worker_async",
     "run_worker_cli",
+    "PartitionOffsetTracker",
 ]
