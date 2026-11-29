@@ -28,6 +28,9 @@ export function AppLayout() {
           </a>{' '}
           contributors
         </span>
+        <a href="https://geojson.online/" target="_blank" rel="noopener noreferrer">
+          Получить GeoJSON
+        </a>
         <a
           href="https://github.com/Arseny-P/regional-transport-analytics"
           target="_blank"
