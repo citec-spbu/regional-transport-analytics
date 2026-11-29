@@ -1,0 +1,23 @@
+{
+  "selected_osm_way_count": 53,
+  "full_way_node_count": 600,
+  "full_way_edge_count": 623,
+  "original_nodes_inside_bbox": 328,
+  "original_nodes_outside_bbox": 272,
+  "clipped_node_count": 361,
+  "clipped_physical_segment_count": 365,
+  "boundary_node_count": 33,
+  "total_rail_length_km": 25.75007106308387,
+  "switch_count": 36,
+  "station_candidate_record_count": 2,
+  "geometric_component_sizes": [
+    321,
+    27,
+    8,
+    5
+  ],
+  "simplified_node_count": 86,
+  "simplified_physical_segment_count": 90,
+  "simplification_length_error_m": 0.0,
+  "simplification_max_distance_error_m": 2.7284841053187847e-12
+}

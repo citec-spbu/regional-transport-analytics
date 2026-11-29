@@ -1,0 +1,8 @@
+Тег,Заполнено линий,Примеры значений
+oneway,0,{}
+railway:preferred_direction,24,"{'backward': 13, 'forward': 11}"
+railway:bidirectional,0,{}
+designated_direction,24,"{'forward': 18, 'both': 6}"
+train:forward,18,{'designated': 18}
+train:backward,0,{}
+gauge,483,{'1520': 483}

@@ -1,0 +1,13 @@
+Сценарий,"Буфер, м",Направление,Статус,"Длина, км",Проверка пересечений,Допущения
+A: путь 1,0,Шушары → Среднерогатская,not_found_in_data,,True,[]
+A: путь 1,0,Среднерогатская → Шушары,not_found_in_data,,True,[]
+B: путь 2,0,Шушары → Среднерогатская,found,4.495592496487672,True,"['direction_assumed', 'unknown_gauge']"
+B: путь 2,0,Среднерогатская → Шушары,found,4.495592496487671,True,"['direction_assumed', 'unknown_gauge']"
+A: путь 1,2000,Шушары → Среднерогатская,found,8.179163841523007,True,"['direction_assumed', 'unknown_gauge']"
+A: путь 1,2000,Среднерогатская → Шушары,found,8.179163841523007,True,"['direction_assumed', 'unknown_gauge']"
+B: путь 2,2000,Шушары → Среднерогатская,found,4.495592496487672,True,"['direction_assumed', 'unknown_gauge']"
+B: путь 2,2000,Среднерогатская → Шушары,found,4.495592496487671,True,"['direction_assumed', 'unknown_gauge']"
+A: путь 1,5000,Шушары → Среднерогатская,found,8.179163841523007,True,"['direction_assumed', 'unknown_gauge']"
+A: путь 1,5000,Среднерогатская → Шушары,found,8.179163841523007,True,"['direction_assumed', 'unknown_gauge']"
+B: путь 2,5000,Шушары → Среднерогатская,found,4.495592496487672,True,"['direction_assumed', 'unknown_gauge']"
+B: путь 2,5000,Среднерогатская → Шушары,found,4.495592496487671,True,"['direction_assumed', 'unknown_gauge']"
