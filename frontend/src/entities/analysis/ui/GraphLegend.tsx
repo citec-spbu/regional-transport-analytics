@@ -1,8 +1,10 @@
+import { NODE_TYPE_LABELS, RAIL_NODE_LABELS } from '../config/graphLabels';
 import { getMetricLabel, getMetricDescription, formatMetricValue } from '../config/metricLabels';
-import { GRAPH_LINE_STYLES, GRAPH_NODE_COLOR, RAIL_NODE_LABELS } from '../config/graphStyles';
+import { GRAPH_LINE_STYLES, GRAPH_NODE_COLOR } from '../config/graphStyles';
+import { getNodeTypeLabel, getRailNodeKind } from '../lib/graphDisplay';
 import { getNodeTransport } from '../lib/graphTransport';
-import { nodeMetricScale } from '../lib/nodeColor';
-import type { GraphNode, GraphTransportMode, Metric, RailNodeKind } from '../model/types';
+import type { NodeMetricScale } from '../lib/nodeColor';
+import type { GraphNode, GraphTransportMode, RailNodeKind } from '../model/types';
 import styles from './GraphLegend.module.css';
 import markerStyles from './GraphNodeMarker.module.css';
 
@@ -10,7 +12,7 @@ interface GraphLegendProps {
   colorBy?: string;
   nodes: readonly GraphNode[];
   visibleModes: readonly GraphTransportMode[];
-  metrics?: readonly Metric[];
+  metricScale: NodeMetricScale;
 }
 
 const RAIL_GROUPS: { title: string; kinds: RailNodeKind[] }[] = [
@@ -19,15 +21,19 @@ const RAIL_GROUPS: { title: string; kinds: RailNodeKind[] }[] = [
   { title: 'Границы и окончания', kinds: ['boundary', 'endpoint', 'buffer_stop'] },
 ];
 
-export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: GraphLegendProps) {
-  const { min, max } = nodeMetricScale(nodes, metrics, colorBy);
+export function GraphLegend({ colorBy, nodes, visibleModes, metricScale }: GraphLegendProps) {
+  const { min, max } = metricScale;
   const hasValues = Number.isFinite(min) && Number.isFinite(max);
-  const railKinds = new Set(
-    nodes
-      .filter((node) => getNodeTransport(node) === 'rail')
-      .map((node) => node.attributes?.node_kind ?? 'intermediate')
-  );
+  const metricLabel = colorBy && getMetricLabel(colorBy);
   const description = colorBy && getMetricDescription(colorBy);
+  const railKinds = new Set(
+    nodes.filter((node) => getNodeTransport(node) === 'rail').map(getRailNodeKind)
+  );
+  const fallbackRailLabels = new Set(
+    nodes
+      .filter((node) => getNodeTransport(node) === 'rail' && !getRailNodeKind(node))
+      .map(getNodeTypeLabel)
+  );
   return (
     <section className={styles.legend} aria-label="Легенда графа">
       <h4 className={styles.title}>Легенда</h4>
@@ -40,7 +46,7 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: Grap
                 style={{ backgroundColor: GRAPH_NODE_COLOR }}
                 aria-hidden="true"
               />
-              <span>Склады</span>
+              <span>{NODE_TYPE_LABELS.warehouse}</span>
             </li>
             <li className={styles.row}>
               <span
@@ -50,7 +56,7 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: Grap
               >
                 <span className={markerStyles.symbol} data-kind="intersection" />
               </span>
-              <span>Перекрёстки</span>
+              <span>{NODE_TYPE_LABELS.intersection}</span>
             </li>
             <li className={styles.row}>
               <span
@@ -95,6 +101,18 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: Grap
                 </li>
               );
             })}
+            {Array.from(fallbackRailLabels, (label) => (
+              <li key={label} className={styles.row}>
+                <span
+                  className={styles.nodeSymbol}
+                  style={{ color: GRAPH_NODE_COLOR }}
+                  aria-hidden="true"
+                >
+                  <span className={markerStyles.symbol} />
+                </span>
+                <span>{label}</span>
+              </li>
+            ))}
           </>
         )}
         <li className={styles.row}>
@@ -102,9 +120,9 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: Grap
           <span>Выбранная вершина</span>
         </li>
       </ul>
-      {colorBy && (
+      {colorBy && metricLabel && (
         <div className={styles.metric}>
-          <h4 className={styles.title}>{getMetricLabel(colorBy)}</h4>
+          <h4 className={styles.title}>{metricLabel}</h4>
           {description && <p className={styles.description}>{description}</p>}
           {hasValues ? (
             min === max ? (

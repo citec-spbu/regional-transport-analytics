@@ -53,10 +53,17 @@ export interface GraphNode {
     node_kind?: RailNodeKind;
     physical_degree?: number;
     name?: string;
+    facility_name?: string;
+    facility_id?: string;
     connection_status?: string;
     is_isolated?: boolean;
     isolation_reason?: string;
   };
+}
+
+export interface PresentedGraphNode extends GraphNode {
+  originalId: string;
+  facilityMetricNodeId?: string;
 }
 
 export interface GraphEdge {
@@ -82,7 +89,7 @@ export interface Graph {
 export interface Metric {
   node_id?: string;
   name: string;
-  value: number;
+  value: number | null;
 }
 
 interface AnalysisPayload {

@@ -1,5 +1,11 @@
 import { getGraphTransports } from '../lib/graphTransport';
-import type { AnalysisResult, Graph, GraphNode, GraphTransportMode, Metric } from './types';
+import type {
+  AnalysisResult,
+  Graph,
+  GraphTransportMode,
+  Metric,
+  PresentedGraphNode,
+} from './types';
 
 function getWorkResults(result: AnalysisResult) {
   if (result.work_results?.length) return result.work_results;
@@ -17,10 +23,10 @@ function getWorkResults(result: AnalysisResult) {
 }
 
 export function presentAnalysisResult(result: AnalysisResult | null) {
-  const nodes: (GraphNode & { originalId: string })[] = [];
+  const nodes: PresentedGraphNode[] = [];
   const edges: Graph['edges'] = [];
   const nodeMetrics: Metric[] = [];
-  const globalMetrics = new Map<GraphTransportMode, Map<string, number>>();
+  const globalMetrics = new Map<GraphTransportMode, Map<string, Metric['value']>>();
   const hasTransportMetadata = !!(result?.working_statuses?.length || result?.work_results?.length);
   let hasGraph = false;
 
@@ -29,7 +35,7 @@ export function presentAnalysisResult(result: AnalysisResult | null) {
     if (mode === 'sea') continue;
     // Identifiers are local to each transport graph, including metric node references.
     const scopedId = (id: string) => `${mode}:${id}`;
-    const totals = new Map<string, number>();
+    const totals = new Map<string, Metric['value']>();
     for (const metric of metrics) {
       if (metric.node_id === undefined) totals.set(metric.name, metric.value);
       else nodeMetrics.push({ ...metric, node_id: scopedId(metric.node_id) });
@@ -39,10 +45,15 @@ export function presentAnalysisResult(result: AnalysisResult | null) {
 
     hasGraph = true;
     for (const node of graph.nodes) {
+      const facilityId = node.attributes?.facility_id;
       nodes.push({
         ...node,
         id: scopedId(node.id),
         originalId: node.id,
+        facilityMetricNodeId:
+          typeof facilityId === 'string' && facilityId.length > 0
+            ? scopedId(facilityId)
+            : undefined,
         attributes:
           hasTransportMetadata && node.attributes?.transport_mode !== mode
             ? { ...node.attributes, transport_mode: mode }
