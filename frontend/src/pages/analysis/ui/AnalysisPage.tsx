@@ -42,7 +42,7 @@ export function AnalysisPage() {
     const jobId = receipt.job_id;
     navigate(
       `/result?job_id=${encodeURIComponent(jobId)}&region_id=${encodeURIComponent(region.region_id)}`,
-      { state: { jobId, center, zoom, bounds: selectedArea } }
+      { state: { jobId, center, zoom, bounds: selectedArea, transports } }
     );
   };
 

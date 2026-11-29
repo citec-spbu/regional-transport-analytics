@@ -49,3 +49,11 @@
   font-size: 12px;
   color: #2e7d32;
 }
+
+.dimmedMap {
+  composes: map;
+}
+
+.dimmedMap :global(.leaflet-tile-pane) {
+  filter: brightness(0.92);
+}
