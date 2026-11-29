@@ -1,3 +1,5 @@
+import type { GraphTransportMode } from '../model/types';
+
 const METRIC_LABELS = {
   warehouse_count: 'Количество складов',
   intersection_count: 'Количество перекрёстков',
@@ -54,10 +56,21 @@ const REGION_METRIC_NAMES = [
   'avg_degree',
 ] as const satisfies readonly MetricName[];
 
-export function getRegionMetricRows(values: ReadonlyMap<string, number | null>) {
+const EXPECTED_REGION_METRICS: Readonly<Record<GraphTransportMode, readonly MetricName[]>> = {
+  road: ['warehouse_count', 'intersection_count', 'road_segment_count'],
+  rail: ['station_count', 'switch_count', 'total_rail_length_km'],
+};
+
+export function getRegionMetricRows(
+  mode: GraphTransportMode,
+  values: ReadonlyMap<string, number | null> | undefined
+) {
   return REGION_METRIC_NAMES.flatMap((name) => {
-    const id = name === 'node_count' && !values.has(name) ? 'vertex_count' : name;
-    return values.has(id) ? [{ id, label: METRIC_LABELS[id], value: values.get(id) }] : [];
+    const id = name === 'node_count' && !values?.has(name) ? 'vertex_count' : name;
+    const value = values?.get(id);
+    return value !== undefined || EXPECTED_REGION_METRICS[mode].includes(name)
+      ? [{ id, label: METRIC_LABELS[id], value }]
+      : [];
   });
 }
 

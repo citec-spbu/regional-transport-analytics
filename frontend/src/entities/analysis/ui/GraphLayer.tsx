@@ -3,15 +3,12 @@ import { latLngBounds, type LatLngTuple } from 'leaflet';
 import { CircleMarker, Polyline, Tooltip, useMap } from 'react-leaflet';
 import type { Position } from '@/shared/api';
 import { getMetricLabel, formatMetricValue } from '../config/metricLabels';
-import { GRAPH_LINE_STYLES } from '../config/graphStyles';
+import { GRAPH_LINE_STYLES, GRAPH_NODE_COLOR } from '../config/graphStyles';
 import { getNodeTypeLabel, getRailNodeKind } from '../lib/graphDisplay';
 import { getEdgeTransport, getNodeTransport } from '../lib/graphTransport';
 import { nodeColor, type NodeMetricScale } from '../lib/nodeColor';
 import type { Graph, GraphTransportMode, NodeSelection } from '../model/types';
-import { RailNodeMarker } from './RailNodeMarker';
-
-const WAREHOUSE_COLOR = '#6D4BD1';
-const INTERSECTION_COLOR = '#475569';
+import { GraphNodeMarker } from './GraphNodeMarker';
 
 const toLatLng = ([lng, lat]: Position): LatLngTuple => [lat, lng];
 
@@ -95,6 +92,17 @@ export function GraphLayer({
 
   return (
     <>
+      {visibleModes.includes('rail') &&
+        lines
+          .filter(({ mode }) => mode === 'rail')
+          .map(({ id, positions }) => (
+            <Polyline
+              key={`rail-outline:${id}`}
+              positions={positions}
+              interactive={false}
+              pathOptions={{ ...GRAPH_LINE_STYLES.rail, color: '#fff', weight: 5 }}
+            />
+          ))}
       {lines
         .filter(({ mode }) => visibleModes.includes(mode))
         .map(({ id, mode, positions }) => (
@@ -110,15 +118,9 @@ export function GraphLayer({
         const type = node.attributes?.object_type;
         const warehouse = type === 'warehouse';
         const selected = selection?.id === id;
-        const radius = warehouse ? 9 : 6;
+        const radius = warehouse ? 7 : 6;
         const value = values.get(node.id);
-        const defaultColor =
-          mode === 'rail'
-            ? GRAPH_LINE_STYLES.rail.color
-            : warehouse
-              ? WAREHOUSE_COLOR
-              : INTERSECTION_COLOR;
-        const color = value === undefined ? defaultColor : nodeColor(value, min, max);
+        const color = value === undefined ? GRAPH_NODE_COLOR : nodeColor(value, min, max);
         const events = { click: () => onNodeSelect({ id }) };
         const typeLabel = getNodeTypeLabel(node);
         const tooltip = (
@@ -129,19 +131,19 @@ export function GraphLayer({
             )}
           </Tooltip>
         );
-        if (mode === 'rail') {
+        if (mode === 'rail' || type === 'intersection') {
           return (
-            <RailNodeMarker
+            <GraphNodeMarker
               key={node.id}
               position={position}
-              kind={getRailNodeKind(node)}
+              kind={type === 'intersection' ? 'intersection' : getRailNodeKind(node)}
               label={typeLabel}
               color={color}
               selected={selected}
               eventHandlers={events}
             >
               {tooltip}
-            </RailNodeMarker>
+            </GraphNodeMarker>
           );
         }
         return (

@@ -2,11 +2,11 @@ import { useMemo, type ReactNode } from 'react';
 import { divIcon, type LatLngTuple, type LeafletEventHandlerFnMap } from 'leaflet';
 import { Marker } from 'react-leaflet';
 import type { RailNodeKind } from '../model/types';
-import styles from './RailNodeMarker.module.css';
+import styles from './GraphNodeMarker.module.css';
 
-interface RailNodeMarkerProps {
+interface GraphNodeMarkerProps {
   position: LatLngTuple;
-  kind?: RailNodeKind;
+  kind?: RailNodeKind | 'intersection';
   label: string;
   color: string;
   selected: boolean;
@@ -14,7 +14,7 @@ interface RailNodeMarkerProps {
   children: ReactNode;
 }
 
-export function RailNodeMarker({
+export function GraphNodeMarker({
   position,
   kind,
   label,
@@ -22,7 +22,7 @@ export function RailNodeMarker({
   selected,
   eventHandlers,
   children,
-}: RailNodeMarkerProps) {
+}: GraphNodeMarkerProps) {
   const icon = useMemo(() => {
     const symbol = document.createElement('span');
     symbol.className = styles.symbol;

@@ -1,12 +1,12 @@
 import { NODE_TYPE_LABELS, RAIL_NODE_LABELS } from '../config/graphLabels';
 import { getMetricLabel, getMetricDescription, formatMetricValue } from '../config/metricLabels';
-import { GRAPH_LINE_STYLES } from '../config/graphStyles';
+import { GRAPH_LINE_STYLES, GRAPH_NODE_COLOR } from '../config/graphStyles';
 import { getNodeTypeLabel, getRailNodeKind } from '../lib/graphDisplay';
 import { getNodeTransport } from '../lib/graphTransport';
 import type { NodeMetricScale } from '../lib/nodeColor';
 import type { GraphNode, GraphTransportMode } from '../model/types';
 import styles from './GraphLegend.module.css';
-import markerStyles from './RailNodeMarker.module.css';
+import markerStyles from './GraphNodeMarker.module.css';
 
 interface GraphLegendProps {
   colorBy?: string;
@@ -33,11 +33,21 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metricScale }: Graph
         {visibleModes.includes('road') && (
           <>
             <li className={styles.row}>
-              <span className={styles.warehouse} aria-hidden="true" />
+              <span
+                className={styles.warehouse}
+                style={{ backgroundColor: GRAPH_NODE_COLOR }}
+                aria-hidden="true"
+              />
               <span>{NODE_TYPE_LABELS.warehouse}</span>
             </li>
             <li className={styles.row}>
-              <span className={styles.intersection} aria-hidden="true" />
+              <span
+                className={styles.nodeSymbol}
+                style={{ color: GRAPH_NODE_COLOR }}
+                aria-hidden="true"
+              >
+                <span className={markerStyles.symbol} data-kind="intersection" />
+              </span>
               <span>{NODE_TYPE_LABELS.intersection}</span>
             </li>
             <li className={styles.row}>
@@ -66,8 +76,8 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metricScale }: Graph
             ].map(({ kind, label }) => (
               <li key={label} className={styles.row}>
                 <span
-                  className={styles.railNode}
-                  style={{ color: GRAPH_LINE_STYLES.rail.color }}
+                  className={styles.nodeSymbol}
+                  style={{ color: GRAPH_NODE_COLOR }}
                   aria-hidden="true"
                 >
                   <span className={markerStyles.symbol} data-kind={kind} />

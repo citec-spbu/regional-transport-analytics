@@ -168,14 +168,6 @@ function JobResult({ jobId }: { jobId: string }) {
     () => presentAnalysisResult(result),
     [result]
   );
-  const regionTables = useMemo(
-    () =>
-      [...globalMetrics].flatMap(([mode, values]) => {
-        const rows = getRegionMetricRows(values);
-        return rows.length ? [{ mode, rows }] : [];
-      }),
-    [globalMetrics]
-  );
   const { metricsByNodeId } = useMemo(() => selectMetrics(nodeMetrics), [nodeMetrics]);
   const modes = useMemo(() => (graph ? getGraphTransports(graph) : []), [graph]);
   const visibleModes = modes.filter((mode) => !hiddenModes.includes(mode));
@@ -220,6 +212,17 @@ function JobResult({ jobId }: { jobId: string }) {
   const canceled = job?.status === 'canceled';
   const failed = job?.status === 'failed';
   const isWaiting = !requestFailed && !hasGraph && (!isFinal || isLoadingResult);
+  const savedAnalysis = state as { jobId?: unknown; transports?: unknown } | null;
+  const requestedTransports =
+    savedAnalysis?.jobId === jobId && Array.isArray(savedAnalysis.transports)
+      ? savedAnalysis.transports
+      : [];
+  const reportedTransports = job?.working_statuses?.map(({ transport_type }) => transport_type);
+  const selectedModes = reportedTransports?.length ? reportedTransports : requestedTransports;
+  const panelModes = [...new Set([...selectedModes, ...modes, ...globalMetrics.keys()])].filter(
+    (mode): mode is GraphTransportMode => mode === 'road' || mode === 'rail'
+  );
+  const legendModes = isWaiting && !isFinal ? panelModes : visibleModes;
   const showRequestFailure = !canceled && requestFailed && !hasGraph;
   const changeArea = <Button onClick={() => navigate('/start')}>Начать новый анализ</Button>;
   const cancelControl = job && !isFinal && cancellation.type !== 'already_finished' && (
@@ -227,7 +230,11 @@ function JobResult({ jobId }: { jobId: string }) {
       disabled={cancellation.type === 'sending' || job.status === 'cancel_requested'}
       onClick={cancel}
     >
-      {cancellation.type === 'sending' ? 'Отправляем запрос на отмену…' : 'Отменить анализ'}
+      {job.status === 'cancel_requested'
+        ? 'Отмена запрошена'
+        : cancellation.type === 'sending'
+          ? 'Отправляем запрос на отмену…'
+          : 'Отменить анализ'}
     </Button>
   );
   const retryResultControl =
@@ -289,14 +296,15 @@ function JobResult({ jobId }: { jobId: string }) {
       )}
       {graph && !graph.nodes.length && <p>Граф в выбранной области пуст.</p>}
 
-      {modes.length > 0 && (
+      {panelModes.length > 0 && (
         <fieldset className={styles.layers}>
           <legend>Слои карты</legend>
-          {modes.map((mode) => (
+          {panelModes.map((mode) => (
             <label key={mode}>
               <input
                 type="checkbox"
-                checked={visibleModes.includes(mode)}
+                checked={!hiddenModes.includes(mode)}
+                disabled={!modes.includes(mode)}
                 onChange={(event) => setLayerVisibility(mode, event.target.checked)}
               />
               {LAYER_LABELS[mode]}
@@ -310,46 +318,54 @@ function JobResult({ jobId }: { jobId: string }) {
         value={metric}
         onChange={setMetric}
       />
-      {regionTables.map(({ mode, rows }) => (
-        <section key={mode}>
-          <h4>Показатели · {LAYER_LABELS[mode]}</h4>
-          <table className={styles.metricsTable}>
-            <thead>
-              <tr>
-                <th scope="col">Показатель</th>
-                <th scope="col">Значение</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ id, label, value }) => (
-                <tr key={id}>
-                  <th scope="row">{label}</th>
-                  <td>{formatMetricValue(id, value)}</td>
+      {panelModes.map((mode) => {
+        const rows = getRegionMetricRows(mode, globalMetrics.get(mode));
+        const work = job?.working_statuses?.find(({ transport_type }) => transport_type === mode);
+        const waitingForMetrics =
+          !isFinal && !requestFailed && !work?.error && !work?.metrics_available;
+        return (
+          <section key={mode}>
+            <h4>Показатели · {LAYER_LABELS[mode]}</h4>
+            <table className={styles.metricsTable}>
+              <thead>
+                <tr>
+                  <th scope="col">Показатель</th>
+                  <th scope="col">Значение</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      ))}
-      {hasGraph && regionTables.length === 0 && !isFinal && !requestFailed && (
-        <p className={styles.muted}>Ожидаем значения метрик.</p>
-      )}
+              </thead>
+              <tbody>
+                {rows.map(({ id, label, value }) => (
+                  <tr key={id}>
+                    <th scope="row">{label}</th>
+                    <td>
+                      {waitingForMetrics && value === undefined
+                        ? 'Ожидаем расчёт'
+                        : formatMetricValue(id, value)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        );
+      })}
     </>
   );
 
   return (
     <ResultLayout sidebar={sidebar}>
       <MapView
+        dimTiles={hasGraph && visibleModes.length > 0}
         center={viewport?.center}
         zoom={viewport?.zoom}
         bounds={bounds}
         showRegions={false}
         legend={
-          visibleModes.length > 0 && (
+          legendModes.length > 0 && (
             <GraphLegend
               colorBy={metric || undefined}
               nodes={visibleNodes}
-              visibleModes={visibleModes}
+              visibleModes={legendModes}
               metricScale={metricScale}
             />
           )
@@ -392,7 +408,7 @@ function JobResult({ jobId }: { jobId: string }) {
                     ? 'Запрос на отмену отправлен. Дождитесь подтверждения сервера.'
                     : 'Ожидаем готовности графа выбранной территории.'
             }
-            icon={<Spinner size="large" text="" />}
+            icon={<Spinner text="" />}
             actions={cancelControl}
           />
         </div>
