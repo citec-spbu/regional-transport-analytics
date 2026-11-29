@@ -4,9 +4,10 @@ import { CircleMarker, Polyline, Tooltip, useMap } from 'react-leaflet';
 import type { Position } from '@/shared/api';
 import { getMetricLabel, formatMetricValue } from '../config/metricLabels';
 import { GRAPH_LINE_STYLES } from '../config/graphStyles';
+import { getNodeTypeLabel, getRailNodeKind } from '../lib/graphDisplay';
 import { getEdgeTransport, getNodeTransport } from '../lib/graphTransport';
-import { nodeColor, nodeMetricScale } from '../lib/nodeColor';
-import type { Graph, GraphTransportMode, Metric, NodeSelection } from '../model/types';
+import { nodeColor, type NodeMetricScale } from '../lib/nodeColor';
+import type { Graph, GraphTransportMode, NodeSelection } from '../model/types';
 import { RailNodeMarker } from './RailNodeMarker';
 
 const WAREHOUSE_COLOR = '#6D4BD1';
@@ -17,7 +18,7 @@ const toLatLng = ([lng, lat]: Position): LatLngTuple => [lat, lng];
 interface GraphLayerProps {
   graph: Graph;
   visibleModes: readonly GraphTransportMode[];
-  metrics: Metric[];
+  metricScale: NodeMetricScale;
   colorBy?: string;
   selection: NodeSelection | null;
   onNodeSelect: (selection: NodeSelection) => void;
@@ -26,7 +27,7 @@ interface GraphLayerProps {
 export function GraphLayer({
   graph,
   visibleModes,
-  metrics,
+  metricScale,
   colorBy,
   selection,
   onNodeSelect,
@@ -89,11 +90,8 @@ export function GraphLayer({
   }, [map, south, west, north, east]);
 
   const visibleMarkers = markers.filter(({ mode }) => visibleModes.includes(mode));
-  const { values, min, max } = nodeMetricScale(
-    visibleMarkers.map(({ node }) => node),
-    metrics,
-    colorBy
-  );
+  const { values, min, max } = metricScale;
+  const metricLabel = colorBy && getMetricLabel(colorBy);
 
   return (
     <>
@@ -122,15 +120,22 @@ export function GraphLayer({
               : INTERSECTION_COLOR;
         const color = value === undefined ? defaultColor : nodeColor(value, min, max);
         const events = { click: () => onNodeSelect({ id }) };
-        const tooltip = colorBy && value !== undefined && (
-          <Tooltip>{`${getMetricLabel(colorBy)}: ${formatMetricValue(colorBy, value)}`}</Tooltip>
+        const typeLabel = getNodeTypeLabel(node);
+        const tooltip = (
+          <Tooltip>
+            {typeLabel}
+            {colorBy && metricLabel && value !== undefined && (
+              <div>{`${metricLabel}: ${formatMetricValue(colorBy, value)}`}</div>
+            )}
+          </Tooltip>
         );
         if (mode === 'rail') {
           return (
             <RailNodeMarker
               key={node.id}
               position={position}
-              kind={node.attributes?.node_kind}
+              kind={getRailNodeKind(node)}
+              label={typeLabel}
               color={color}
               selected={selected}
               eventHandlers={events}

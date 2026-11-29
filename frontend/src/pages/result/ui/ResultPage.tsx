@@ -14,13 +14,15 @@ import {
   getGraphTransports,
   getNodeTransport,
   getNodeMetricRows,
+  getNodeMetricValues,
+  getNodeTitle,
+  getNodeTypeLabel,
+  nodeMetricScale,
   NodeCardOverlay,
   selectMetrics,
   presentAnalysisResult,
   isFinalState,
-  getMetricLabel,
-  REGION_METRIC_NAMES,
-  NODE_METRIC_NAMES,
+  getRegionMetricRows,
   formatMetricValue,
   useAnalysisJob,
   type GraphTransportMode,
@@ -166,23 +168,34 @@ function JobResult({ jobId }: { jobId: string }) {
     () => presentAnalysisResult(result),
     [result]
   );
+  const regionTables = useMemo(
+    () =>
+      [...globalMetrics].flatMap(([mode, values]) => {
+        const rows = getRegionMetricRows(values);
+        return rows.length ? [{ mode, rows }] : [];
+      }),
+    [globalMetrics]
+  );
   const { metricsByNodeId } = useMemo(() => selectMetrics(nodeMetrics), [nodeMetrics]);
   const modes = useMemo(() => (graph ? getGraphTransports(graph) : []), [graph]);
   const visibleModes = modes.filter((mode) => !hiddenModes.includes(mode));
-  const visibleNodes =
-    graph?.nodes.filter((node) => visibleModes.includes(getNodeTransport(node))) ?? [];
-  const visibleNodeIds = new Set(
-    visibleNodes
-      .filter(({ attributes }) => attributes?.object_type !== 'road_node')
-      .map(({ id }) => id)
+  const visibleNodes = useMemo(
+    () =>
+      graph?.nodes.filter(
+        (node) =>
+          !hiddenModes.includes(getNodeTransport(node)) &&
+          node.attributes?.object_type !== 'road_node'
+      ) ?? [],
+    [graph, hiddenModes]
   );
-  const availableMetrics = [
-    ...new Map(
-      nodeMetrics
-        .filter(({ node_id }) => node_id !== undefined && visibleNodeIds.has(node_id))
-        .map((entry) => [entry.name, entry])
-    ).values(),
-  ];
+  const availableMetrics = useMemo(
+    () => getNodeMetricValues(visibleNodes, metricsByNodeId),
+    [visibleNodes, metricsByNodeId]
+  );
+  const metricScale = useMemo(
+    () => nodeMetricScale(availableMetrics.get(metric)),
+    [availableMetrics, metric]
+  );
   const hasGraph = !!graph?.nodes.length;
   const fallbackRegionId = viewport || hasGraph ? null : regionId;
   const { region: fallbackRegion } = useRegion(fallbackRegionId);
@@ -293,12 +306,11 @@ function JobResult({ jobId }: { jobId: string }) {
       )}
 
       <MetricSelect
-        names={[...new Set([...NODE_METRIC_NAMES, ...availableMetrics.map(({ name }) => name)])]}
-        metrics={availableMetrics}
+        availableNames={[...availableMetrics.keys()]}
         value={metric}
         onChange={setMetric}
       />
-      {[...globalMetrics].map(([mode, values]) => (
+      {regionTables.map(({ mode, rows }) => (
         <section key={mode}>
           <h4>Показатели · {LAYER_LABELS[mode]}</h4>
           <table className={styles.metricsTable}>
@@ -309,19 +321,17 @@ function JobResult({ jobId }: { jobId: string }) {
               </tr>
             </thead>
             <tbody>
-              {[...new Set([...REGION_METRIC_NAMES, ...values.keys()])]
-                .filter((name) => values.has(name))
-                .map((name) => (
-                  <tr key={name}>
-                    <th scope="row">{getMetricLabel(name)}</th>
-                    <td>{formatMetricValue(name, values.get(name))}</td>
-                  </tr>
-                ))}
+              {rows.map(({ id, label, value }) => (
+                <tr key={id}>
+                  <th scope="row">{label}</th>
+                  <td>{formatMetricValue(id, value)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </section>
       ))}
-      {hasGraph && globalMetrics.size === 0 && !isFinal && !requestFailed && (
+      {hasGraph && regionTables.length === 0 && !isFinal && !requestFailed && (
         <p className={styles.muted}>Ожидаем значения метрик.</p>
       )}
     </>
@@ -340,7 +350,7 @@ function JobResult({ jobId }: { jobId: string }) {
               colorBy={metric || undefined}
               nodes={visibleNodes}
               visibleModes={visibleModes}
-              metrics={nodeMetrics}
+              metricScale={metricScale}
             />
           )
         }
@@ -350,7 +360,7 @@ function JobResult({ jobId }: { jobId: string }) {
         )}
         {graph && (
           <GraphLayer
-            metrics={nodeMetrics}
+            metricScale={metricScale}
             graph={graph}
             visibleModes={visibleModes}
             colorBy={metric || undefined}
@@ -361,16 +371,9 @@ function JobResult({ jobId }: { jobId: string }) {
         {selectedNode && popupPosition && (
           <NodeCardOverlay position={popupPosition}>
             <NodeCard
-              node={{
-                id: selectedNode.originalId,
-                kind: selectedNode.attributes?.object_type,
-                railKind: selectedNode.attributes?.node_kind,
-                name: selectedNode.attributes?.name,
-                connectionStatus: selectedNode.attributes?.is_isolated
-                  ? (selectedNode.attributes.isolation_reason ?? 'Изолирован')
-                  : selectedNode.attributes?.connection_status,
-              }}
-              metrics={getNodeMetricRows(selectedNode, metricsByNodeId.get(selectedNode.id) ?? [])}
+              title={getNodeTitle(selectedNode)}
+              typeLabel={getNodeTypeLabel(selectedNode)}
+              metrics={getNodeMetricRows(selectedNode, metricsByNodeId)}
               onClose={() => setSelection(null)}
             />
           </NodeCardOverlay>

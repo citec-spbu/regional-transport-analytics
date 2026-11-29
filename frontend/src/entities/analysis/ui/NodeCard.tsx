@@ -1,46 +1,15 @@
-import { formatMetricValue } from '../config/metricLabels';
-import { railNodeLabel } from '../config/graphStyles';
-import type { GraphNode, RailNodeKind } from '../model/types';
+import { formatMetricValue, getMetricLabel } from '../config/metricLabels';
+import type { NodeMetricRow } from '../config/nodeMetrics';
 import styles from './NodeCard.module.css';
 
-type NodeKind = NonNullable<NonNullable<GraphNode['attributes']>['object_type']>;
-
-interface NodeMetric {
-  id: string;
-  label: string;
-  value?: number | null;
-  unit?: string;
-}
-
 interface NodeCardProps {
-  node: {
-    id: string;
-    kind?: NodeKind;
-    railKind?: RailNodeKind;
-    name?: string;
-    connectionStatus?: string;
-  };
-  metrics: NodeMetric[];
+  title: string;
+  typeLabel: string;
+  metrics: readonly NodeMetricRow[];
   onClose: () => void;
 }
 
-// надо подумать над подписями
-const KIND_LABELS: Record<Exclude<NodeKind, 'rail_node'>, string> = {
-  road_node: 'Просто дорога',
-  warehouse: 'Склад',
-  intersection: 'Перекрёсток',
-  rail_facility: 'Железнодорожная станция',
-};
-
-export function NodeCard({ node, metrics, onClose }: NodeCardProps) {
-  const kindLabel =
-    node.kind === 'rail_node'
-      ? railNodeLabel(node.railKind)
-      : node.kind
-        ? KIND_LABELS[node.kind]
-        : 'Вершина графа';
-  const title = node.name?.trim() || kindLabel;
-
+export function NodeCard({ title, typeLabel, metrics, onClose }: NodeCardProps) {
   return (
     <section className={styles.card} aria-label={`Карточка: ${title}`}>
       <div className={styles.header}>
@@ -50,13 +19,7 @@ export function NodeCard({ node, metrics, onClose }: NodeCardProps) {
         </button>
       </div>
 
-      <p className={styles.details}>
-        {kindLabel} · ID: {node.id}
-      </p>
-
-      {node.connectionStatus && (
-        <p className={styles.details}>Подключение: {node.connectionStatus}</p>
-      )}
+      {typeLabel !== title && <p className={styles.details}>{typeLabel}</p>}
 
       {metrics.length > 0 ? (
         <table className={styles.metricsTable} aria-label="Показатели вершины">
@@ -67,16 +30,16 @@ export function NodeCard({ node, metrics, onClose }: NodeCardProps) {
             </tr>
           </thead>
           <tbody>
-            {metrics.map(({ id, label, value, unit }) => (
+            {metrics.map(({ id, value }) => (
               <tr key={id}>
-                <th scope="row">{label}</th>
-                <td>{formatMetricValue(id, value, unit)}</td>
+                <th scope="row">{getMetricLabel(id)}</th>
+                <td>{formatMetricValue(id, value)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       ) : (
-        <p className={styles.details}>Для этой вершины нет показателей.</p>
+        <p className={styles.details}>Нет данных о метриках</p>
       )}
     </section>
   );
