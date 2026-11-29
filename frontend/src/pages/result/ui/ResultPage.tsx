@@ -119,7 +119,8 @@ function JobResult({ jobId }: { jobId: string }) {
   const { state } = useLocation();
   const viewport = readSavedViewport(state, jobId);
   const bounds = readSavedBounds(state, jobId);
-  const { status, result, heartbeatFailure, resultFailure } = useAnalysisJob(jobId);
+  const { status, result, heartbeatFailure, resultFailure, cancellation, cancel } =
+    useAnalysisJob(jobId);
 
   const requestFailure =
     [heartbeatFailure, resultFailure].find((failure) => failure && !failure.retrying) ??
@@ -131,8 +132,6 @@ function JobResult({ jobId }: { jobId: string }) {
   const { regions } = useRegions();
   const regionId =
     searchParams.get('region_id') ?? (regions?.length === 1 ? regions[0].region_id : null);
-  const returnToArea = () =>
-    navigate(regionId ? `/analysis?region_id=${encodeURIComponent(regionId)}` : '/start');
   const [metric, setMetric] = useState('');
   const [selection, setSelection] = useState<NodeSelection | null>(null);
   const [hiddenModes, setHiddenModes] = useState<GraphTransportMode[]>([]);
@@ -176,8 +175,29 @@ function JobResult({ jobId }: { jobId: string }) {
   const isFinal = !!job && isFinalState(job.status);
   const isWaiting = !requestFailed && !graph && (!isFinal || !result);
   const changeArea = <Button onClick={() => navigate('/start')}>Начать новый анализ</Button>;
-  const cancelControl =
-    job && !isFinal ? <Button onClick={returnToArea}>Отменить анализ</Button> : null;
+  const cancelControl = job && !isFinal && (
+    <>
+      {cancellation.type === 'failed' && (
+        <p className={styles.error} role="alert">
+          Не удалось отправить запрос на отмену. Попробуйте ещё раз.
+        </p>
+      )}
+      {cancellation.type === 'already_finished' ? (
+        <p role="status">Анализ уже завершился. Получаем результат.</p>
+      ) : (
+        <Button
+          onClick={cancel}
+          disabled={cancellation.type === 'sending' || job.status === 'cancel_requested'}
+        >
+          {job.status === 'cancel_requested'
+            ? 'Отмена запрошена'
+            : cancellation.type === 'sending'
+              ? 'Отправляем запрос…'
+              : 'Отменить анализ'}
+        </Button>
+      )}
+    </>
+  );
   const waitingTitle = requestError
     ? 'Восстанавливаем соединение'
     : job?.status === 'queued'
@@ -281,6 +301,7 @@ function JobResult({ jobId }: { jobId: string }) {
   return (
     <ResultLayout sidebar={sidebar}>
       <MapView
+        dimTiles={hasGraph && visibleModes.length > 0}
         center={viewport?.center}
         zoom={viewport?.zoom}
         bounds={bounds}
@@ -338,7 +359,7 @@ function JobResult({ jobId }: { jobId: string }) {
                   ? 'Запрос на отмену отправлен. Дождитесь подтверждения сервера.'
                   : 'Ожидаем готовности графа выбранной территории.'
             }
-            icon={<Spinner size="large" text="" />}
+            icon={<Spinner text="" />}
             actions={cancelControl}
           />
         </div>

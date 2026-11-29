@@ -22,6 +22,7 @@ interface MapViewProps {
   children?: ReactNode;
   legend?: ReactNode;
   showRegions?: boolean;
+  dimTiles?: boolean;
   onAreaSelect?: (area: BBox | null) => void;
   point1?: string;
   point2?: string;
@@ -63,6 +64,7 @@ export function MapView({
   children,
   legend,
   showRegions = false,
+  dimTiles = false,
   onAreaSelect,
   point1 = '',
   point2 = '',
@@ -91,7 +93,7 @@ export function MapView({
       ref={mapRef}
       center={center}
       zoom={zoom}
-      className={styles.map}
+      className={dimTiles ? styles.dimmedMap : styles.map}
       zoomControl={false}
     >
       <TileLayer url={OSM_TILE_URL} attribution="" />

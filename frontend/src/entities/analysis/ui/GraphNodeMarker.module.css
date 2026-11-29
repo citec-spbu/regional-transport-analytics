@@ -1,10 +1,34 @@
 .symbol {
   --marker-shape: circle(50%);
-  --marker-fill: currentColor;
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.symbol[data-kind='intersection'] {
+  --marker-shape: polygon(
+    32% 0,
+    68% 0,
+    68% 32%,
+    100% 32%,
+    100% 68%,
+    68% 68%,
+    68% 100%,
+    32% 100%,
+    32% 68%,
+    0 68%,
+    0 32%,
+    32% 32%
+  );
+}
+
+.symbol[data-kind='intersection']:not([data-selected])::before {
+  background-color: var(--accent);
+}
+
+.symbol[data-kind='intersection']::after {
+  inset: 1px;
 }
 
 .symbol[data-kind='switch'] {
@@ -17,7 +41,6 @@
 
 .symbol[data-kind='boundary'] {
   --marker-shape: polygon(50% 0, 100% 100%, 0 100%);
-  --marker-fill: #fff;
 }
 
 .symbol::before,
@@ -29,23 +52,14 @@
 
 .symbol::before {
   inset: 0;
-  background-color: currentColor;
+  background-color: #fff;
 }
 
 .symbol::after {
   inset: 2px;
-  background-color: var(--marker-fill);
+  background-color: currentColor;
 }
 
 .symbol[data-selected]::before {
   background-color: #111827;
-}
-
-.symbol[data-selected][data-kind='boundary']::before {
-  background-color: currentColor;
-}
-
-.symbol[data-selected][data-kind='boundary'] {
-  filter: drop-shadow(1px 0 #111827) drop-shadow(-1px 0 #111827) drop-shadow(0 -1px #111827)
-    drop-shadow(0 1px #111827);
 }

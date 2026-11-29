@@ -160,21 +160,18 @@ export function StartPage() {
         <MapView>{region && <RegionBoundary region={region} />}</MapView>
 
         {!region && (
-          <>
-            <div className={styles.overlay}></div>
-            <section className={styles.infoCard}>
-              <Message
-                title={currentStep.title}
-                description={currentStep.description}
-                actions={
-                  <Button onClick={() => setStep(step === 0 ? 1 : 0)}>
-                    {' '}
-                    {step === 0 ? 'Подробнее' : 'Назад'}{' '}
-                  </Button>
-                }
-              />
-            </section>
-          </>
+          <div className={styles.overlay}>
+            <Message
+              title={currentStep.title}
+              description={currentStep.description}
+              actions={
+                <Button onClick={() => setStep(step === 0 ? 1 : 0)}>
+                  {' '}
+                  {step === 0 ? 'Подробнее' : 'Назад'}{' '}
+                </Button>
+              }
+            />
+          </div>
         )}
       </div>
     </>
