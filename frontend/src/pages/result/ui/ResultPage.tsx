@@ -26,6 +26,7 @@ import {
   type JobState,
   type NodeSelection,
   NodeCard,
+  isRetryableAnalysisRequest,
 } from '@/entities/analysis';
 import { ApiError } from '@/shared/api';
 import styles from './ResultPage.module.css';
@@ -119,7 +120,7 @@ function JobResult({ jobId }: { jobId: string }) {
   const { state } = useLocation();
   const viewport = readSavedViewport(state, jobId);
   const bounds = readSavedBounds(state, jobId);
-  const { status, result, heartbeatFailure, resultFailure } = useAnalysisJob(jobId);
+  const { status, result, heartbeatFailure, resultFailure, retryResult } = useAnalysisJob(jobId);
 
   const requestFailure =
     [heartbeatFailure, resultFailure].find((failure) => failure && !failure.retrying) ??
@@ -127,6 +128,7 @@ function JobResult({ jobId }: { jobId: string }) {
     resultFailure;
 
   const requestError = requestFailure?.error ?? null;
+  const heartbeatUnavailable = heartbeatFailure?.retrying === false;
   const [searchParams] = useSearchParams();
   const { regions } = useRegions();
   const regionId =
@@ -174,10 +176,15 @@ function JobResult({ jobId }: { jobId: string }) {
   const notFound = requestError instanceof ApiError && requestError.status === 404;
   const requestFailed = !!requestFailure && !requestFailure.retrying;
   const isFinal = !!job && isFinalState(job.status);
+  const canceled = job?.status === 'canceled';
   const isWaiting = !requestFailed && !graph && (!isFinal || !result);
   const changeArea = <Button onClick={() => navigate('/start')}>Начать новый анализ</Button>;
   const cancelControl =
     job && !isFinal ? <Button onClick={returnToArea}>Отменить анализ</Button> : null;
+  const retryResultControl =
+    resultFailure && !resultFailure.retrying && isRetryableAnalysisRequest(resultFailure.error) ? (
+      <Button onClick={retryResult}>Повторить загрузку результата</Button>
+    ) : null;
   const waitingTitle = requestError
     ? 'Восстанавливаем соединение'
     : job?.status === 'queued'
@@ -343,12 +350,25 @@ function JobResult({ jobId }: { jobId: string }) {
           />
         </div>
       )}
-      {requestFailed && (
+      {requestFailed && requestFailure && (
         <div className={styles.overlay}>
           <Message
-            title={notFound ? 'Анализ не найден' : 'Не удалось получить результат'}
-            description={analysisRequestErrorMessage(requestError)}
-            actions={changeArea}
+            title={
+              notFound
+                ? 'Анализ не найден'
+                : heartbeatUnavailable
+                  ? 'Не удалось обновить статус анализа'
+                  : 'Не удалось получить результат'
+            }
+            variant="error"
+            description={analysisRequestErrorMessage(requestFailure.error)}
+            actions={
+              <>
+                {cancelControl}
+                {retryResultControl}
+                {changeArea}
+              </>
+            }
           />
         </div>
       )}
@@ -362,6 +382,7 @@ function JobResult({ jobId }: { jobId: string }) {
                   ? 'Анализ отменён'
                   : 'Данные не найдены'
             }
+            variant={canceled ? 'canceled' : job?.status === 'failed' ? 'error' : undefined}
             description={
               failureMessage ??
               (job?.status === 'failed'
