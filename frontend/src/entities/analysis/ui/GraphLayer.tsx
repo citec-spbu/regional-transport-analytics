@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { latLngBounds, type LatLngTuple } from 'leaflet';
 import { CircleMarker, Polyline, Tooltip, useMap } from 'react-leaflet';
 import type { Position } from '@/shared/api';
-import { METRIC_LABELS, formatMetricValue } from '../config/metricLabels';
+import { getMetricLabel, formatMetricValue } from '../config/metricLabels';
 import { GRAPH_LINE_STYLES } from '../config/graphStyles';
 import { getEdgeTransport, getNodeTransport } from '../lib/graphTransport';
 import { nodeColor, nodeMetricScale } from '../lib/nodeColor';
@@ -36,18 +36,22 @@ export function GraphLayer({
   const { bounds, lines, markers } = useMemo(() => {
     const bounds = latLngBounds([]);
     const segmentIds = new Set<string>();
+    const positionsByNodeId = new Map(graph.nodes.map(({ id, position }) => [id, position]));
     const lines: { id: string; mode: GraphTransportMode; positions: LatLngTuple[] }[] = [];
 
     for (const edge of graph.edges) {
       const { id, segment_id, geometry, attributes } = edge;
       const mode = getEdgeTransport(edge);
-      if (!geometry || geometry.length < 2 || attributes?.edge_type === 'access_connector')
-        continue;
-      if (mode !== 'rail' && attributes?.edge_type !== 'road') continue;
+      if (attributes?.edge_type === 'access_connector') continue;
       const segmentKey = segment_id ? `${mode}:${segment_id}` : undefined;
       if (segmentKey && segmentIds.has(segmentKey)) continue;
 
-      const positions = geometry.map(toLatLng);
+      const source = positionsByNodeId.get(edge.source);
+      const target = positionsByNodeId.get(edge.target);
+      const coordinates =
+        geometry && geometry.length >= 2 ? geometry : source && target && [source, target];
+      if (!coordinates) continue;
+      const positions = coordinates.map(toLatLng);
       lines.push({ id, mode, positions });
       for (const position of positions) bounds.extend(position);
       if (segmentKey) segmentIds.add(segmentKey);
@@ -107,8 +111,7 @@ export function GraphLayer({
         const { id } = node;
         const type = node.attributes?.object_type;
         const warehouse = type === 'warehouse';
-        const selectable = warehouse || type === 'intersection' || type === 'rail_node';
-        const selected = selection?.id === id && selection.type === type;
+        const selected = selection?.id === id;
         const radius = warehouse ? 9 : 6;
         const value = values.get(node.id);
         const defaultColor =
@@ -118,9 +121,9 @@ export function GraphLayer({
               ? WAREHOUSE_COLOR
               : INTERSECTION_COLOR;
         const color = value === undefined ? defaultColor : nodeColor(value, min, max);
-        const events = selectable ? { click: () => onNodeSelect({ id, type }) } : undefined;
-        const tooltip = value !== undefined && (
-          <Tooltip>{`${METRIC_LABELS[colorBy ?? ''] ?? colorBy}: ${formatMetricValue(colorBy ?? '', value)}`}</Tooltip>
+        const events = { click: () => onNodeSelect({ id }) };
+        const tooltip = colorBy && value !== undefined && (
+          <Tooltip>{`${getMetricLabel(colorBy)}: ${formatMetricValue(colorBy, value)}`}</Tooltip>
         );
         if (mode === 'rail') {
           return (

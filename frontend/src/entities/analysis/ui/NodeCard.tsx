@@ -29,6 +29,7 @@ const KIND_LABELS: Record<Exclude<NodeKind, 'rail_node'>, string> = {
   road_node: 'Просто дорога',
   warehouse: 'Склад',
   intersection: 'Перекрёсток',
+  rail_facility: 'Железнодорожная станция',
 };
 
 export function NodeCard({ node, metrics, onClose }: NodeCardProps) {
@@ -53,7 +54,7 @@ export function NodeCard({ node, metrics, onClose }: NodeCardProps) {
         {kindLabel} · ID: {node.id}
       </p>
 
-      {node.kind === 'warehouse' && node.connectionStatus && (
+      {node.connectionStatus && (
         <p className={styles.details}>Подключение: {node.connectionStatus}</p>
       )}
 

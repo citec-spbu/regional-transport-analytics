@@ -1,4 +1,4 @@
-import { METRIC_LABELS, type Metric } from '@/entities/analysis';
+import { getMetricLabel, type Metric } from '@/entities/analysis';
 import styles from './MetricSelect.module.css';
 
 interface MetricSelectProps {
@@ -20,7 +20,7 @@ export function MetricSelect({ metrics, names, value, onChange }: MetricSelectPr
           );
           return (
             <option key={name} value={name} disabled={!available}>
-              {METRIC_LABELS[name] ?? name}
+              {getMetricLabel(name)}
               {available ? '' : ' — не подключено'}
             </option>
           );

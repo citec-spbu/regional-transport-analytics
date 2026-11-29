@@ -2,6 +2,9 @@ export type {
   AnalysisFailure,
   AnalysisResult,
   AnalysisStatus,
+  AnalysisTransport,
+  AnalysisWorkingStatus,
+  AnalysisWorkResult,
   Graph,
   GraphTransportMode,
   JobState,
@@ -14,13 +17,14 @@ export { getGraphTransports, getNodeTransport } from './lib/graphTransport';
 export { useAnalysisJob } from './model/useAnalysisJob';
 export { GraphLayer } from './ui/GraphLayer';
 export {
-  METRIC_LABELS,
+  getMetricLabel,
   REGION_METRIC_NAMES,
   NODE_METRIC_NAMES,
   formatMetricValue,
 } from './config/metricLabels';
 export { NodeCard } from './ui/NodeCard';
 export { selectMetrics } from './model/types';
+export { presentAnalysisResult } from './model/presentAnalysisResult';
 export { getNodeMetricRows } from './config/nodeMetrics';
 export { NodeCardOverlay } from './ui/NodeCardOverlay';
 

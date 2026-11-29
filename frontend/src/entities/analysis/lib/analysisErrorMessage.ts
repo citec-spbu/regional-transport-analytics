@@ -1,4 +1,5 @@
 import { ApiError, RequestTimeoutError } from '@/shared/api';
+import type { AnalysisTransport } from '../model/types';
 
 const MESSAGES: Readonly<Record<string, string>> = {
   invalid_parameters:
@@ -41,11 +42,20 @@ const MESSAGES: Readonly<Record<string, string>> = {
     'Не удалось завершить анализ из-за ошибки сервиса. Попробуйте запустить его снова позже.',
 };
 
-export function analysisErrorMessage(error: { code?: string; message: string }): string {
+export function analysisErrorMessage(
+  error: { code?: string; message: string },
+  transport?: AnalysisTransport
+): string {
   if (/MessageSizeTooLargeError|max_request_size/i.test(error.message)) {
     return 'Для выбранной области получилось слишком много данных. Выберите область поменьше и запустите анализ снова.';
   }
   const code = error.code ?? '';
+  if (transport === 'rail' && code === 'graph_build_failed') {
+    return 'Не удалось построить железнодорожный граф.';
+  }
+  if (transport === 'rail' && code === 'osm_unavailable') {
+    return 'Сервис железнодорожных данных сейчас недоступен. Попробуйте запустить анализ позже.';
+  }
   return Object.hasOwn(MESSAGES, code)
     ? MESSAGES[code]
     : 'Не удалось выполнить операцию. Попробуйте ещё раз позже.';

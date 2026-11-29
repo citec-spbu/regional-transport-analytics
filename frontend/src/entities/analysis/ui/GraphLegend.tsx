@@ -1,4 +1,4 @@
-import { METRIC_LABELS, METRIC_DESCRIPTIONS, formatMetricValue } from '../config/metricLabels';
+import { getMetricLabel, getMetricDescription, formatMetricValue } from '../config/metricLabels';
 import { GRAPH_LINE_STYLES, RAIL_NODE_LABELS } from '../config/graphStyles';
 import { nodeMetricScale } from '../lib/nodeColor';
 import type { GraphNode, GraphTransportMode, Metric } from '../model/types';
@@ -15,6 +15,7 @@ interface GraphLegendProps {
 export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: GraphLegendProps) {
   const { min, max } = nodeMetricScale(nodes, metrics, colorBy);
   const hasValues = Number.isFinite(min) && Number.isFinite(max);
+  const description = colorBy && getMetricDescription(colorBy);
   return (
     <section className={styles.legend} aria-label="Легенда графа">
       <h4 className={styles.title}>Легенда</h4>
@@ -70,8 +71,8 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: Grap
       </ul>
       {colorBy && (
         <div className={styles.metric}>
-          <h4 className={styles.title}>{METRIC_LABELS[colorBy] ?? colorBy}</h4>
-          <p className={styles.description}>{METRIC_DESCRIPTIONS[colorBy]}</p>
+          <h4 className={styles.title}>{getMetricLabel(colorBy)}</h4>
+          {description && <p className={styles.description}>{description}</p>}
           {hasValues ? (
             min === max ? (
               <p className={styles.equalValue}>

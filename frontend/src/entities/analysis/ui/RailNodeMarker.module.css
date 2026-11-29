@@ -20,6 +20,10 @@
   --marker-fill: #fff;
 }
 
+.symbol[data-kind='station'] {
+  --marker-fill: #fff;
+}
+
 .symbol::before,
 .symbol::after {
   position: absolute;
