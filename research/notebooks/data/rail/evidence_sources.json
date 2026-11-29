@@ -1,0 +1,28 @@
+[
+  {
+    "url": "https://lgt.ru/projects/zhd-linii-obshchego-polzovaniya/malaya-oktyabrskaya-zheleznaya-doroga",
+    "publisher": "Ленгипротранс, проектировщик",
+    "reviewed_on": "2026-11-28",
+    "finding": "Юный — разъезд детской железной дороги напротив Шушар",
+    "limit": "Не подтверждает точку подключения обычной станции"
+  },
+  {
+    "url": "https://rlw.gov.ru/storage/document/document_file/2024-05/24/Санкт-Петербург.pdf",
+    "publisher": "Росжелдор",
+    "reviewed_on": "2026-11-28",
+    "finding": "Паспорт описывает Шушары как сортировочную станцию; приведены примыкающие пути необщего пользования",
+    "limit": "Не актуальная проверка разрешённых операций и не принадлежность конкретного погрузочного пути"
+  },
+  {
+    "url": "https://www.openstreetmap.org/node/1002512045",
+    "publisher": "OpenStreetMap contributors",
+    "finding": "Станционная точка Среднерогатская: ЕСР 034909, freight=yes; node входит в выбранный rail-way",
+    "limit": "Сведения OSM не являются независимой эксплуатационной проверкой"
+  },
+  {
+    "url": "https://www.openstreetmap.org/node/1377619868",
+    "publisher": "OpenStreetMap contributors",
+    "finding": "Шушары: ЕСР 033004; маркер не входит в rail-way, рядом два stop_position",
+    "limit": "Единственная окончательная опорная точка не выбрана"
+  }
+]

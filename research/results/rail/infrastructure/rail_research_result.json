@@ -1,0 +1,4759 @@
+{
+  "metadata": {
+    "purpose": "research",
+    "bbox": [
+      30.385,
+      59.795,
+      30.441,
+      59.824
+    ],
+    "routing_model": "potential_structural_connectivity",
+    "direction_rule": "explicit_oneway_else_bidirectional_assumption",
+    "station_links_checked": false,
+    "real_buffer_comparison_done": false,
+    "unresolved_crossings": []
+  },
+  "nodes": [
+    {
+      "id": "osm_node:1382891217",
+      "longitude": 30.3925398,
+      "latitude": 59.7995191,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1382891217,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.04005602240896358
+    },
+    {
+      "id": "boundary:123587943:5:0:0",
+      "longitude": 30.39386742397742,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:165915139:5:0:1",
+      "longitude": 30.410220874842715,
+      "latitude": 59.824,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:922499192",
+      "longitude": 30.3892089,
+      "latitude": 59.8049133,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922499192,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.09635854341736694
+    },
+    {
+      "id": "osm_node:922773365",
+      "longitude": 30.3919345,
+      "latitude": 59.8005478,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922773365,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.10084033613445377
+    },
+    {
+      "id": "osm_node:1382891226",
+      "longitude": 30.3920327,
+      "latitude": 59.8001709,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1382891226,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.04005602240896358
+    },
+    {
+      "id": "boundary:124186610:5:0:1",
+      "longitude": 30.394701831319818,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:1329243620:0:0:1",
+      "longitude": 30.409090717220156,
+      "latitude": 59.824,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:5884492421",
+      "longitude": 30.392081,
+      "latitude": 59.800448,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 5884492421,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.23865546218487393
+    },
+    {
+      "id": "osm_node:922499207",
+      "longitude": 30.3912763,
+      "latitude": 59.8020747,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922499207,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.1787114845938375
+    },
+    {
+      "id": "osm_node:4794668512",
+      "longitude": 30.4069457,
+      "latitude": 59.8235447,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 4794668512,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.09411764705882353
+    },
+    {
+      "id": "osm_node:922498985",
+      "longitude": 30.3921272,
+      "latitude": 59.8003548,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922498985,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.18207282913165265
+    },
+    {
+      "id": "boundary:1144411068:0:0:1",
+      "longitude": 30.409284920670384,
+      "latitude": 59.824,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:120608629:5:0:0",
+      "longitude": 30.385,
+      "latitude": 59.819470577425285,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:12298152962",
+      "longitude": 30.4063341,
+      "latitude": 59.8234357,
+      "object_type": "rail_node",
+      "node_kind": "junction",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 12298152962,
+      "physical_degree": 3
+    },
+    {
+      "id": "boundary:124186615:7:0:0",
+      "longitude": 30.395768296593772,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:1382891208",
+      "longitude": 30.3965588,
+      "latitude": 59.7956184,
+      "object_type": "rail_node",
+      "node_kind": "junction",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1382891208,
+      "physical_degree": 3
+    },
+    {
+      "id": "boundary:124186606:3:0:0",
+      "longitude": 30.394599983497045,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:124186588:3:0:1",
+      "longitude": 30.396573272276907,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:78629632:14:0:0",
+      "longitude": 30.39704415443166,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:4348258098",
+      "longitude": 30.3989691,
+      "latitude": 59.8183002,
+      "object_type": "rail_node",
+      "node_kind": "endpoint",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 4348258098,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:922499055",
+      "longitude": 30.3917275,
+      "latitude": 59.8009774,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922499055,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.13081232492997197
+    },
+    {
+      "id": "boundary:124186612:2:0:1",
+      "longitude": 30.3943924572101,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:78691558:5:0:1",
+      "longitude": 30.394482891309636,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:1382891211",
+      "longitude": 30.3951554,
+      "latitude": 59.79626,
+      "object_type": "rail_node",
+      "node_kind": "endpoint",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1382891211,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:5884492419",
+      "longitude": 30.3924748,
+      "latitude": 59.799463,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 5884492419,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.026890756302521007
+    },
+    {
+      "id": "boundary:123587943:13:0:1",
+      "longitude": 30.385,
+      "latitude": 59.81285840503211,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:922499125",
+      "longitude": 30.3901656,
+      "latitude": 59.8030984,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922499125,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.09523809523809523
+    },
+    {
+      "id": "boundary:124186599:1:0:1",
+      "longitude": 30.39675891201711,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:5884492420",
+      "longitude": 30.3923775,
+      "latitude": 59.7998458,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 5884492420,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.08627450980392157
+    },
+    {
+      "id": "osm_node:5884650390",
+      "longitude": 30.3979494,
+      "latitude": 59.7967197,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 5884650390,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.11372549019607843
+    },
+    {
+      "id": "osm_node:1676800795",
+      "longitude": 30.3987931,
+      "latitude": 59.7957739,
+      "object_type": "rail_node",
+      "node_kind": "junction",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1676800795,
+      "physical_degree": 3
+    },
+    {
+      "id": "boundary:155275907:41:0:0",
+      "longitude": 30.399577171647888,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:78691637:10:0:0",
+      "longitude": 30.39919842163548,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:124186595:1:0:1",
+      "longitude": 30.396864219466664,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:1676800895",
+      "longitude": 30.3982577,
+      "latitude": 59.7963012,
+      "object_type": "rail_node",
+      "node_kind": "junction",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1676800895,
+      "physical_degree": 3
+    },
+    {
+      "id": "osm_node:922498797",
+      "longitude": 30.391578,
+      "latitude": 59.8012612,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922498797,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.07759103641456581
+    },
+    {
+      "id": "boundary:488886376:2:0:1",
+      "longitude": 30.409860609431487,
+      "latitude": 59.824,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:128395362:9:0:1",
+      "longitude": 30.393790256154777,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:1676735397",
+      "longitude": 30.3980878,
+      "latitude": 59.8170383,
+      "object_type": "rail_node",
+      "node_kind": "junction",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1676735397,
+      "physical_degree": 3
+    },
+    {
+      "id": "boundary:78629620:14:0:0",
+      "longitude": 30.394798237757612,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:78629648:6:0:1",
+      "longitude": 30.39885790424186,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:922499002",
+      "longitude": 30.3896841,
+      "latitude": 59.8037636,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922499002,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.07815126050420168
+    },
+    {
+      "id": "osm_node:1382891216",
+      "longitude": 30.3927492,
+      "latitude": 59.7994641,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1382891216,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.04005602240896358
+    },
+    {
+      "id": "osm_node:922498925",
+      "longitude": 30.3912624,
+      "latitude": 59.8019024,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922498925,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.12829131652661063
+    },
+    {
+      "id": "osm_node:922773436",
+      "longitude": 30.3919027,
+      "latitude": 59.8011558,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922773436,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.14761904761904762
+    },
+    {
+      "id": "boundary:124186590:3:0:1",
+      "longitude": 30.395070430560335,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:124100872:14:0:1",
+      "longitude": 30.399017423306294,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:124186602:2:0:0",
+      "longitude": 30.39489054467945,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:922499046",
+      "longitude": 30.3933946,
+      "latitude": 59.7997848,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922499046,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.20504201680672268
+    },
+    {
+      "id": "osm_node:922498975",
+      "longitude": 30.3903773,
+      "latitude": 59.8030666,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922498975,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.10448179271708682
+    },
+    {
+      "id": "osm_node:1676735406",
+      "longitude": 30.394334,
+      "latitude": 59.8141907,
+      "object_type": "rail_node",
+      "node_kind": "endpoint",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1676735406,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:124186603:1:0:0",
+      "longitude": 30.394982917362565,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:922498856",
+      "longitude": 30.3973285,
+      "latitude": 59.7970133,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922498856,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.05938375350140056
+    },
+    {
+      "id": "osm_node:1382891207",
+      "longitude": 30.3964363,
+      "latitude": 59.7955724,
+      "object_type": "rail_node",
+      "node_kind": "junction",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1382891207,
+      "physical_degree": 3
+    },
+    {
+      "id": "osm_node:224377043",
+      "longitude": 30.3914149,
+      "latitude": 59.8018069,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 224377043,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.2971988795518207
+    },
+    {
+      "id": "osm_node:8622978120",
+      "longitude": 30.4083726,
+      "latitude": 59.8238402,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 8622978120,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.04005602240896358
+    },
+    {
+      "id": "boundary:170295050:9:0:1",
+      "longitude": 30.385,
+      "latitude": 59.819639839535434,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:1753737837",
+      "longitude": 30.3892009,
+      "latitude": 59.8044234,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1753737837,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.04005602240896358
+    },
+    {
+      "id": "osm_node:922498829",
+      "longitude": 30.3949217,
+      "latitude": 59.7987774,
+      "object_type": "rail_node",
+      "node_kind": "junction",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922498829,
+      "physical_degree": 3
+    },
+    {
+      "id": "osm_node:4348258667",
+      "longitude": 30.3985507,
+      "latitude": 59.8174315,
+      "object_type": "rail_node",
+      "node_kind": "junction",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 4348258667,
+      "physical_degree": 3
+    },
+    {
+      "id": "osm_node:4794667501",
+      "longitude": 30.4061771,
+      "latitude": 59.8233799,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 4794667501,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.04005602240896358
+    },
+    {
+      "id": "osm_node:1382891203",
+      "longitude": 30.3957049,
+      "latitude": 59.7951303,
+      "object_type": "rail_node",
+      "node_kind": "junction",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1382891203,
+      "physical_degree": 3
+    },
+    {
+      "id": "osm_node:5884650389",
+      "longitude": 30.398263,
+      "latitude": 59.7960075,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 5884650389,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.020168067226890754
+    },
+    {
+      "id": "osm_node:12298152959",
+      "longitude": 30.40828,
+      "latitude": 59.8238233,
+      "object_type": "rail_node",
+      "node_kind": "junction",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 12298152959,
+      "physical_degree": 3
+    },
+    {
+      "id": "osm_node:922499152",
+      "longitude": 30.390961,
+      "latitude": 59.8023044,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 922499152,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.14873949579831933
+    },
+    {
+      "id": "osm_node:1814893300",
+      "longitude": 30.4039411,
+      "latitude": 59.8230783,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1814893300,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.020168067226890754
+    },
+    {
+      "id": "boundary:78629602:14:0:1",
+      "longitude": 30.399110794657243,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:3931679287",
+      "longitude": 30.4008889,
+      "latitude": 59.8206317,
+      "object_type": "rail_node",
+      "node_kind": "endpoint",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 3931679287,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:5884492424",
+      "longitude": 30.3916716,
+      "latitude": 59.8012727,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 5884492424,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.31400560224089635
+    },
+    {
+      "id": "osm_node:4674885248",
+      "longitude": 30.3977095,
+      "latitude": 59.7972079,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 4674885248,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.020168067226890754
+    },
+    {
+      "id": "osm_node:4348258579",
+      "longitude": 30.3944159,
+      "latitude": 59.8144156,
+      "object_type": "rail_node",
+      "node_kind": "endpoint",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 4348258579,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:128395362:3:0:0",
+      "longitude": 30.385,
+      "latitude": 59.81266587096346,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:4794667502",
+      "longitude": 30.4055723,
+      "latitude": 59.8233071,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 4794667502,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.19551820728291316
+    },
+    {
+      "id": "osm_node:224377039",
+      "longitude": 30.3887701,
+      "latitude": 59.8063201,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 224377039,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.24369747899159663
+    },
+    {
+      "id": "osm_node:1814893304",
+      "longitude": 30.405344,
+      "latitude": 59.8232704,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1814893304,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.23585434173669467
+    },
+    {
+      "id": "osm_node:224377045",
+      "longitude": 30.3917278,
+      "latitude": 59.801146,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 224377045,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.35938375350140056
+    },
+    {
+      "id": "boundary:623060030:6:0:1",
+      "longitude": 30.395175473208216,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:384216482:55:0:1",
+      "longitude": 30.40955208065365,
+      "latitude": 59.824,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "boundary:124186607:4:0:0",
+      "longitude": 30.39573228346141,
+      "latitude": 59.795,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:1382891222",
+      "longitude": 30.3924612,
+      "latitude": 59.7998675,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1382891222,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.07815126050420168
+    },
+    {
+      "id": "boundary:384216481:6:0:1",
+      "longitude": 30.385,
+      "latitude": 59.813036304027605,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:1382891225",
+      "longitude": 30.3921299,
+      "latitude": 59.8001495,
+      "object_type": "rail_node",
+      "node_kind": "switch",
+      "classification_basis": "osm_tag",
+      "is_switch": true,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1382891225,
+      "physical_degree": 3,
+      "betweenness_centrality": 0.03417366946778711
+    },
+    {
+      "id": "boundary:165915141:5:0:1",
+      "longitude": 30.410508177650645,
+      "latitude": 59.824,
+      "object_type": "rail_node",
+      "node_kind": "boundary",
+      "classification_basis": "geometry",
+      "is_switch": false,
+      "is_boundary": true,
+      "has_buffer_stop": false,
+      "source_osm_id": null,
+      "physical_degree": 1
+    },
+    {
+      "id": "osm_node:1382891210",
+      "longitude": 30.3962584,
+      "latitude": 59.7960954,
+      "object_type": "rail_node",
+      "node_kind": "junction",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 1382891210,
+      "physical_degree": 3
+    },
+    {
+      "id": "osm_node:4674885238",
+      "longitude": 30.3932739,
+      "latitude": 59.8001267,
+      "object_type": "rail_node",
+      "node_kind": "endpoint",
+      "classification_basis": "topology_candidate",
+      "is_switch": false,
+      "is_boundary": false,
+      "has_buffer_stop": false,
+      "source_osm_id": 4674885238,
+      "physical_degree": 1
+    }
+  ],
+  "edges": [
+    {
+      "id": "segment:9",
+      "source": "osm_node:1382891217",
+      "target": "boundary:124186602:2:0:0",
+      "segment_id": "segment:9",
+      "length_m": 520.7171163652249,
+      "geometry": [
+        [
+          30.3925398,
+          59.7995191
+        ],
+        [
+          30.3927633,
+          59.7992142
+        ],
+        [
+          30.3928409,
+          59.799102
+        ],
+        [
+          30.3930422,
+          59.7987215
+        ],
+        [
+          30.39489054467945,
+          59.795
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186602"
+      ],
+      "source_segment_ids": [
+        "rail:124186602:2:0",
+        "rail:124186602:3:0",
+        "rail:124186602:4:0",
+        "rail:124186602:5:0"
+      ]
+    },
+    {
+      "id": "segment:27",
+      "source": "osm_node:1382891217",
+      "target": "boundary:78629620:14:0:0",
+      "segment_id": "segment:27",
+      "length_m": 519.187510862679,
+      "geometry": [
+        [
+          30.3925398,
+          59.7995191
+        ],
+        [
+          30.3927646,
+          59.7990694
+        ],
+        [
+          30.394798237757612,
+          59.795
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629620"
+      ],
+      "source_segment_ids": [
+        "rail:78629620:14:0",
+        "rail:78629620:15:0"
+      ]
+    },
+    {
+      "id": "segment:42",
+      "source": "osm_node:1382891217",
+      "target": "osm_node:5884492420",
+      "segment_id": "segment:42",
+      "length_m": 37.520318095695735,
+      "geometry": [
+        [
+          30.3925398,
+          59.7995191
+        ],
+        [
+          30.3924017,
+          59.7997966
+        ],
+        [
+          30.3923775,
+          59.7998458
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629620"
+      ],
+      "source_segment_ids": [
+        "rail:78629620:16:0",
+        "rail:78629620:17:0"
+      ]
+    },
+    {
+      "id": "segment:3",
+      "source": "boundary:123587943:5:0:0",
+      "target": "osm_node:1753737837",
+      "segment_id": "segment:3",
+      "length_m": 1082.0424255943676,
+      "geometry": [
+        [
+          30.39386742397742,
+          59.795
+        ],
+        [
+          30.393735,
+          59.7952671
+        ],
+        [
+          30.3902164,
+          59.8023403
+        ],
+        [
+          30.3892009,
+          59.8044234
+        ]
+      ],
+      "source_osm_ids": [
+        "way/123587943"
+      ],
+      "source_segment_ids": [
+        "rail:123587943:5:0",
+        "rail:123587943:6:0",
+        "rail:123587943:7:0"
+      ]
+    },
+    {
+      "id": "segment:19",
+      "source": "boundary:165915139:5:0:1",
+      "target": "osm_node:4794667501",
+      "segment_id": "segment:19",
+      "length_m": 237.4010443593412,
+      "geometry": [
+        [
+          30.410220874842715,
+          59.824
+        ],
+        [
+          30.4078749,
+          59.8235902
+        ],
+        [
+          30.4076028,
+          59.823553
+        ],
+        [
+          30.4073399,
+          59.8235166
+        ],
+        [
+          30.4066989,
+          59.8234465
+        ],
+        [
+          30.4061771,
+          59.8233799
+        ]
+      ],
+      "source_osm_ids": [
+        "way/165915139"
+      ],
+      "source_segment_ids": [
+        "rail:165915139:5:0",
+        "rail:165915139:4:0",
+        "rail:165915139:3:0",
+        "rail:165915139:2:0",
+        "rail:165915139:1:0"
+      ]
+    },
+    {
+      "id": "segment:1",
+      "source": "osm_node:922499192",
+      "target": "boundary:120608629:5:0:0",
+      "segment_id": "segment:1",
+      "length_m": 2018.4505324184527,
+      "geometry": [
+        [
+          30.3892089,
+          59.8049133
+        ],
+        [
+          30.3881073,
+          59.8071434
+        ],
+        [
+          30.3875285,
+          59.8082498
+        ],
+        [
+          30.3872433,
+          59.8088504
+        ],
+        [
+          30.3870756,
+          59.8092995
+        ],
+        [
+          30.3870133,
+          59.8095419
+        ],
+        [
+          30.3870098,
+          59.8097699
+        ],
+        [
+          30.3869971,
+          59.8099865
+        ],
+        [
+          30.3870287,
+          59.8101351
+        ],
+        [
+          30.3870861,
+          59.8103555
+        ],
+        [
+          30.3871403,
+          59.8104988
+        ],
+        [
+          30.3871872,
+          59.8105959
+        ],
+        [
+          30.3872364,
+          59.8106976
+        ],
+        [
+          30.3873464,
+          59.8109027
+        ],
+        [
+          30.3875367,
+          59.8111445
+        ],
+        [
+          30.387679,
+          59.8113171
+        ],
+        [
+          30.3879097,
+          59.8115417
+        ],
+        [
+          30.3881471,
+          59.8117402
+        ],
+        [
+          30.3884184,
+          59.8119428
+        ],
+        [
+          30.3887776,
+          59.81217
+        ],
+        [
+          30.3894979,
+          59.8125773
+        ],
+        [
+          30.3910251,
+          59.8133965
+        ],
+        [
+          30.3912714,
+          59.8135368
+        ],
+        [
+          30.3915913,
+          59.8137383
+        ],
+        [
+          30.3918013,
+          59.8138774
+        ],
+        [
+          30.3920937,
+          59.8141218
+        ],
+        [
+          30.3923087,
+          59.8143308
+        ],
+        [
+          30.3925216,
+          59.8145769
+        ],
+        [
+          30.3926862,
+          59.8148196
+        ],
+        [
+          30.3928363,
+          59.8151148
+        ],
+        [
+          30.3929616,
+          59.8153606
+        ],
+        [
+          30.393018,
+          59.8156751
+        ],
+        [
+          30.3930381,
+          59.8158216
+        ],
+        [
+          30.3930227,
+          59.8159714
+        ],
+        [
+          30.3929865,
+          59.8163338
+        ],
+        [
+          30.3928635,
+          59.8166274
+        ],
+        [
+          30.3926824,
+          59.8170112
+        ],
+        [
+          30.3923314,
+          59.8173513
+        ],
+        [
+          30.3918959,
+          59.8177893
+        ],
+        [
+          30.3915777,
+          59.8180389
+        ],
+        [
+          30.3912616,
+          59.8182394
+        ],
+        [
+          30.3908367,
+          59.8184735
+        ],
+        [
+          30.3905053,
+          59.818625
+        ],
+        [
+          30.3902531,
+          59.8187309
+        ],
+        [
+          30.3899075,
+          59.8188582
+        ],
+        [
+          30.3895346,
+          59.8189748
+        ],
+        [
+          30.3891433,
+          59.819077
+        ],
+        [
+          30.3886878,
+          59.8191868
+        ],
+        [
+          30.3881648,
+          59.8192889
+        ],
+        [
+          30.3875887,
+          59.8193752
+        ],
+        [
+          30.3869649,
+          59.8194434
+        ],
+        [
+          30.3863718,
+          59.8194834
+        ],
+        [
+          30.385878,
+          59.8194975
+        ],
+        [
+          30.3854316,
+          59.8194931
+        ],
+        [
+          30.385,
+          59.819470577425285
+        ]
+      ],
+      "source_osm_ids": [
+        "way/120608629"
+      ],
+      "source_segment_ids": [
+        "rail:120608629:5:0",
+        "rail:120608629:6:0",
+        "rail:120608629:7:0",
+        "rail:120608629:8:0",
+        "rail:120608629:9:0",
+        "rail:120608629:10:0",
+        "rail:120608629:11:0",
+        "rail:120608629:12:0",
+        "rail:120608629:13:0",
+        "rail:120608629:14:0",
+        "rail:120608629:15:0",
+        "rail:120608629:16:0",
+        "rail:120608629:17:0",
+        "rail:120608629:18:0",
+        "rail:120608629:19:0",
+        "rail:120608629:20:0",
+        "rail:120608629:21:0",
+        "rail:120608629:22:0",
+        "rail:120608629:23:0",
+        "rail:120608629:24:0",
+        "rail:120608629:25:0",
+        "rail:120608629:26:0",
+        "rail:120608629:27:0",
+        "rail:120608629:28:0",
+        "rail:120608629:29:0",
+        "rail:120608629:30:0",
+        "rail:120608629:31:0",
+        "rail:120608629:32:0",
+        "rail:120608629:33:0",
+        "rail:120608629:34:0",
+        "rail:120608629:35:0",
+        "rail:120608629:36:0",
+        "rail:120608629:37:0",
+        "rail:120608629:38:0",
+        "rail:120608629:39:0",
+        "rail:120608629:40:0",
+        "rail:120608629:41:0",
+        "rail:120608629:42:0",
+        "rail:120608629:43:0",
+        "rail:120608629:44:0",
+        "rail:120608629:45:0",
+        "rail:120608629:46:0",
+        "rail:120608629:47:0",
+        "rail:120608629:48:0",
+        "rail:120608629:49:0",
+        "rail:120608629:50:0",
+        "rail:120608629:51:0",
+        "rail:120608629:52:0",
+        "rail:120608629:53:0",
+        "rail:120608629:54:0",
+        "rail:120608629:55:0",
+        "rail:120608629:56:0",
+        "rail:120608629:57:0",
+        "rail:120608629:58:0"
+      ]
+    },
+    {
+      "id": "segment:57",
+      "source": "osm_node:922499192",
+      "target": "osm_node:224377039",
+      "segment_id": "segment:57",
+      "length_m": 158.7181811536543,
+      "geometry": [
+        [
+          30.3892089,
+          59.8049133
+        ],
+        [
+          30.3890451,
+          59.8055692
+        ],
+        [
+          30.3887701,
+          59.8063201
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629609"
+      ],
+      "source_segment_ids": [
+        "rail:78629609:1:0",
+        "rail:78629609:0:0"
+      ]
+    },
+    {
+      "id": "segment:85",
+      "source": "osm_node:922499192",
+      "target": "osm_node:922498975",
+      "segment_id": "segment:85",
+      "length_m": 216.06145699293194,
+      "geometry": [
+        [
+          30.3892089,
+          59.8049133
+        ],
+        [
+          30.3895673,
+          59.804251
+        ],
+        [
+          30.3898053,
+          59.8038757
+        ],
+        [
+          30.3903773,
+          59.8030666
+        ]
+      ],
+      "source_osm_ids": [
+        "way/120608629"
+      ],
+      "source_segment_ids": [
+        "rail:120608629:61:0",
+        "rail:120608629:60:0",
+        "rail:120608629:59:0"
+      ]
+    },
+    {
+      "id": "segment:44",
+      "source": "osm_node:922773365",
+      "target": "osm_node:1382891225",
+      "segment_id": "segment:44",
+      "length_m": 45.710888432317695,
+      "geometry": [
+        [
+          30.3919345,
+          59.8005478
+        ],
+        [
+          30.3920679,
+          59.8002704
+        ],
+        [
+          30.3921299,
+          59.8001495
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186610"
+      ],
+      "source_segment_ids": [
+        "rail:124186610:1:0",
+        "rail:124186610:0:0"
+      ]
+    },
+    {
+      "id": "segment:46",
+      "source": "osm_node:922773365",
+      "target": "osm_node:1382891226",
+      "segment_id": "segment:46",
+      "length_m": 42.350313199622285,
+      "geometry": [
+        [
+          30.3919345,
+          59.8005478
+        ],
+        [
+          30.3920327,
+          59.8001709
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78691558"
+      ],
+      "source_segment_ids": [
+        "rail:78691558:1:0"
+      ]
+    },
+    {
+      "id": "segment:88",
+      "source": "osm_node:922773365",
+      "target": "osm_node:922499055",
+      "segment_id": "segment:88",
+      "length_m": 49.25164238968185,
+      "geometry": [
+        [
+          30.3919345,
+          59.8005478
+        ],
+        [
+          30.3917275,
+          59.8009774
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78691558"
+      ],
+      "source_segment_ids": [
+        "rail:78691558:0:0"
+      ]
+    },
+    {
+      "id": "segment:14",
+      "source": "osm_node:1382891226",
+      "target": "boundary:124186612:2:0:1",
+      "segment_id": "segment:14",
+      "length_m": 592.0517068588421,
+      "geometry": [
+        [
+          30.3920327,
+          59.8001709
+        ],
+        [
+          30.3920651,
+          59.7997893
+        ],
+        [
+          30.392108,
+          59.7996048
+        ],
+        [
+          30.3943924572101,
+          59.795
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186612"
+      ],
+      "source_segment_ids": [
+        "rail:124186612:2:0",
+        "rail:124186612:1:0",
+        "rail:124186612:0:0"
+      ]
+    },
+    {
+      "id": "segment:30",
+      "source": "osm_node:1382891226",
+      "target": "boundary:78691558:5:0:1",
+      "segment_id": "segment:30",
+      "length_m": 592.5386974353609,
+      "geometry": [
+        [
+          30.3920327,
+          59.8001709
+        ],
+        [
+          30.3920898,
+          59.8000281
+        ],
+        [
+          30.3922066,
+          59.7996148
+        ],
+        [
+          30.3923552,
+          59.7992616
+        ],
+        [
+          30.394482891309636,
+          59.795
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78691558"
+      ],
+      "source_segment_ids": [
+        "rail:78691558:5:0",
+        "rail:78691558:4:0",
+        "rail:78691558:3:0",
+        "rail:78691558:2:0"
+      ]
+    },
+    {
+      "id": "segment:13",
+      "source": "boundary:124186610:5:0:1",
+      "target": "osm_node:5884492419",
+      "segment_id": "segment:13",
+      "length_m": 512.6971692478255,
+      "geometry": [
+        [
+          30.394701831319818,
+          59.795
+        ],
+        [
+          30.392553,
+          59.799313
+        ],
+        [
+          30.3924748,
+          59.799463
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186610"
+      ],
+      "source_segment_ids": [
+        "rail:124186610:5:0",
+        "rail:124186610:4:0"
+      ]
+    },
+    {
+      "id": "segment:17",
+      "source": "boundary:1329243620:0:0:1",
+      "target": "osm_node:8622978120",
+      "segment_id": "segment:17",
+      "length_m": 44.04235833298708,
+      "geometry": [
+        [
+          30.409090717220156,
+          59.824
+        ],
+        [
+          30.4083726,
+          59.8238402
+        ]
+      ],
+      "source_osm_ids": [
+        "way/1329243620"
+      ],
+      "source_segment_ids": [
+        "rail:1329243620:0:0"
+      ]
+    },
+    {
+      "id": "segment:62",
+      "source": "osm_node:5884492421",
+      "target": "osm_node:224377045",
+      "segment_id": "segment:62",
+      "length_m": 80.25175897782111,
+      "geometry": [
+        [
+          30.392081,
+          59.800448
+        ],
+        [
+          30.3919395,
+          59.800733
+        ],
+        [
+          30.3917278,
+          59.801146
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629597"
+      ],
+      "source_segment_ids": [
+        "rail:78629597:0:0",
+        "rail:78629597:1:0"
+      ]
+    },
+    {
+      "id": "segment:72",
+      "source": "osm_node:5884492421",
+      "target": "osm_node:922499055",
+      "segment_id": "segment:72",
+      "length_m": 62.22862537175923,
+      "geometry": [
+        [
+          30.392081,
+          59.800448
+        ],
+        [
+          30.3917275,
+          59.8009774
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186585"
+      ],
+      "source_segment_ids": [
+        "rail:124186585:0:0"
+      ]
+    },
+    {
+      "id": "segment:73",
+      "source": "osm_node:5884492421",
+      "target": "osm_node:922498985",
+      "segment_id": "segment:73",
+      "length_m": 10.702298640256398,
+      "geometry": [
+        [
+          30.392081,
+          59.800448
+        ],
+        [
+          30.3921272,
+          59.8003548
+        ]
+      ],
+      "source_osm_ids": [
+        "way/623060033"
+      ],
+      "source_segment_ids": [
+        "rail:623060033:0:0"
+      ]
+    },
+    {
+      "id": "segment:58",
+      "source": "osm_node:922499207",
+      "target": "osm_node:224377039",
+      "segment_id": "segment:58",
+      "length_m": 493.96550846712495,
+      "geometry": [
+        [
+          30.3912763,
+          59.8020747
+        ],
+        [
+          30.3909856,
+          59.8027135
+        ],
+        [
+          30.3904989,
+          59.8036624
+        ],
+        [
+          30.3897065,
+          59.8047716
+        ],
+        [
+          30.38919,
+          59.8055421
+        ],
+        [
+          30.3887701,
+          59.8063201
+        ]
+      ],
+      "source_osm_ids": [
+        "way/170295051"
+      ],
+      "source_segment_ids": [
+        "rail:170295051:7:0",
+        "rail:170295051:6:0",
+        "rail:170295051:5:0",
+        "rail:170295051:4:0",
+        "rail:170295051:3:0"
+      ]
+    },
+    {
+      "id": "segment:61",
+      "source": "osm_node:922499207",
+      "target": "osm_node:224377043",
+      "segment_id": "segment:61",
+      "length_m": 30.833016566168624,
+      "geometry": [
+        [
+          30.3912763,
+          59.8020747
+        ],
+        [
+          30.3914149,
+          59.8018069
+        ]
+      ],
+      "source_osm_ids": [
+        "way/170295051"
+      ],
+      "source_segment_ids": [
+        "rail:170295051:2:0"
+      ]
+    },
+    {
+      "id": "segment:84",
+      "source": "osm_node:922499207",
+      "target": "osm_node:922498975",
+      "segment_id": "segment:84",
+      "length_m": 121.56599268277982,
+      "geometry": [
+        [
+          30.3912763,
+          59.8020747
+        ],
+        [
+          30.3910743,
+          59.8023401
+        ],
+        [
+          30.3903773,
+          59.8030666
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629629"
+      ],
+      "source_segment_ids": [
+        "rail:78629629:0:0",
+        "rail:78629629:1:0"
+      ]
+    },
+    {
+      "id": "segment:23",
+      "source": "osm_node:4794668512",
+      "target": "boundary:384216482:55:0:1",
+      "segment_id": "segment:23",
+      "length_m": 154.75791688720722,
+      "geometry": [
+        [
+          30.4069457,
+          59.8235447
+        ],
+        [
+          30.40955208065365,
+          59.824
+        ]
+      ],
+      "source_osm_ids": [
+        "way/384216482"
+      ],
+      "source_segment_ids": [
+        "rail:384216482:55:0"
+      ]
+    },
+    {
+      "id": "segment:33",
+      "source": "osm_node:4794668512",
+      "target": "osm_node:12298152959",
+      "segment_id": "segment:33",
+      "length_m": 81.04600933354494,
+      "geometry": [
+        [
+          30.4069457,
+          59.8235447
+        ],
+        [
+          30.4073748,
+          59.8236298
+        ],
+        [
+          30.407977,
+          59.8237633
+        ],
+        [
+          30.40828,
+          59.8238233
+        ]
+      ],
+      "source_osm_ids": [
+        "way/929850460"
+      ],
+      "source_segment_ids": [
+        "rail:929850460:2:0",
+        "rail:929850460:1:0",
+        "rail:929850460:0:0"
+      ]
+    },
+    {
+      "id": "segment:36",
+      "source": "osm_node:4794668512",
+      "target": "osm_node:12298152962",
+      "segment_id": "segment:36",
+      "length_m": 36.394623072547404,
+      "geometry": [
+        [
+          30.4069457,
+          59.8235447
+        ],
+        [
+          30.4063341,
+          59.8234357
+        ]
+      ],
+      "source_osm_ids": [
+        "way/384216482"
+      ],
+      "source_segment_ids": [
+        "rail:384216482:54:0"
+      ]
+    },
+    {
+      "id": "segment:43",
+      "source": "osm_node:922498985",
+      "target": "osm_node:1382891222",
+      "segment_id": "segment:43",
+      "length_m": 57.44657728267116,
+      "geometry": [
+        [
+          30.3921272,
+          59.8003548
+        ],
+        [
+          30.3923612,
+          59.7999999
+        ],
+        [
+          30.3924612,
+          59.7998675
+        ]
+      ],
+      "source_osm_ids": [
+        "way/623060030"
+      ],
+      "source_segment_ids": [
+        "rail:623060030:1:0",
+        "rail:623060030:0:0"
+      ]
+    },
+    {
+      "id": "segment:71",
+      "source": "osm_node:922498985",
+      "target": "osm_node:5884492420",
+      "segment_id": "segment:71",
+      "length_m": 58.42196325386226,
+      "geometry": [
+        [
+          30.3921272,
+          59.8003548
+        ],
+        [
+          30.3923775,
+          59.7998458
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629620"
+      ],
+      "source_segment_ids": [
+        "rail:78629620:18:0"
+      ]
+    },
+    {
+      "id": "segment:0",
+      "source": "boundary:1144411068:0:0:1",
+      "target": "osm_node:8622978120",
+      "segment_id": "segment:0",
+      "length_m": 54.18595990149884,
+      "geometry": [
+        [
+          30.409284920670384,
+          59.824
+        ],
+        [
+          30.4083726,
+          59.8238402
+        ]
+      ],
+      "source_osm_ids": [
+        "way/1144411068"
+      ],
+      "source_segment_ids": [
+        "rail:1144411068:0:0"
+      ]
+    },
+    {
+      "id": "segment:24",
+      "source": "osm_node:12298152962",
+      "target": "boundary:488886376:2:0:1",
+      "segment_id": "segment:24",
+      "length_m": 207.71076933264942,
+      "geometry": [
+        [
+          30.4063341,
+          59.8234357
+        ],
+        [
+          30.4073775,
+          59.8235719
+        ],
+        [
+          30.4076967,
+          59.8236211
+        ],
+        [
+          30.409860609431487,
+          59.824
+        ]
+      ],
+      "source_osm_ids": [
+        "way/488886376"
+      ],
+      "source_segment_ids": [
+        "rail:488886376:2:0",
+        "rail:488886376:1:0",
+        "rail:488886376:0:0"
+      ]
+    },
+    {
+      "id": "segment:35",
+      "source": "osm_node:12298152962",
+      "target": "osm_node:4794667502",
+      "segment_id": "segment:35",
+      "length_m": 45.07255360222173,
+      "geometry": [
+        [
+          30.4063341,
+          59.8234357
+        ],
+        [
+          30.4055723,
+          59.8233071
+        ]
+      ],
+      "source_osm_ids": [
+        "way/384216482"
+      ],
+      "source_segment_ids": [
+        "rail:384216482:53:0"
+      ]
+    },
+    {
+      "id": "segment:15",
+      "source": "boundary:124186615:7:0:0",
+      "target": "osm_node:1382891203",
+      "segment_id": "segment:15",
+      "length_m": 14.946568997487558,
+      "geometry": [
+        [
+          30.395768296593772,
+          59.795
+        ],
+        [
+          30.3957049,
+          59.7951303
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186615"
+      ],
+      "source_segment_ids": [
+        "rail:124186615:7:0"
+      ]
+    },
+    {
+      "id": "segment:7",
+      "source": "osm_node:1382891208",
+      "target": "boundary:124186595:1:0:1",
+      "segment_id": "segment:7",
+      "length_m": 70.99825076659262,
+      "geometry": [
+        [
+          30.3965588,
+          59.7956184
+        ],
+        [
+          30.3967547,
+          59.7952146
+        ],
+        [
+          30.396864219466664,
+          59.795
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186595"
+      ],
+      "source_segment_ids": [
+        "rail:124186595:1:0",
+        "rail:124186595:0:0"
+      ]
+    },
+    {
+      "id": "segment:28",
+      "source": "osm_node:1382891208",
+      "target": "boundary:78629632:14:0:0",
+      "segment_id": "segment:28",
+      "length_m": 74.26451086926397,
+      "geometry": [
+        [
+          30.3965588,
+          59.7956184
+        ],
+        [
+          30.3968822,
+          59.7952679
+        ],
+        [
+          30.39704415443166,
+          59.795
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629632"
+      ],
+      "source_segment_ids": [
+        "rail:78629632:14:0",
+        "rail:78629632:15:0"
+      ]
+    },
+    {
+      "id": "segment:39",
+      "source": "osm_node:1382891208",
+      "target": "osm_node:1382891210",
+      "segment_id": "segment:39",
+      "length_m": 55.77336037195579,
+      "geometry": [
+        [
+          30.3965588,
+          59.7956184
+        ],
+        [
+          30.3964532,
+          59.7957659
+        ],
+        [
+          30.3962584,
+          59.7960954
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629632"
+      ],
+      "source_segment_ids": [
+        "rail:78629632:16:0",
+        "rail:78629632:17:0"
+      ]
+    },
+    {
+      "id": "segment:11",
+      "source": "boundary:124186606:3:0:0",
+      "target": "osm_node:1382891225",
+      "segment_id": "segment:11",
+      "length_m": 590.4159100320365,
+      "geometry": [
+        [
+          30.394599983497045,
+          59.795
+        ],
+        [
+          30.3922713,
+          59.7997018
+        ],
+        [
+          30.3921975,
+          59.7998946
+        ],
+        [
+          30.3921299,
+          59.8001495
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186606"
+      ],
+      "source_segment_ids": [
+        "rail:124186606:3:0",
+        "rail:124186606:4:0",
+        "rail:124186606:5:0"
+      ]
+    },
+    {
+      "id": "segment:5",
+      "source": "boundary:124186588:3:0:1",
+      "target": "osm_node:1382891207",
+      "segment_id": "segment:5",
+      "length_m": 64.28898849179852,
+      "geometry": [
+        [
+          30.396573272276907,
+          59.795
+        ],
+        [
+          30.3965012,
+          59.7953949
+        ],
+        [
+          30.3964363,
+          59.7955724
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186588"
+      ],
+      "source_segment_ids": [
+        "rail:124186588:3:0",
+        "rail:124186588:2:0"
+      ]
+    },
+    {
+      "id": "segment:65",
+      "source": "osm_node:4348258098",
+      "target": "osm_node:4348258667",
+      "segment_id": "segment:65",
+      "length_m": 105.43883605622722,
+      "geometry": [
+        [
+          30.3989691,
+          59.8183002
+        ],
+        [
+          30.3990328,
+          59.8181377
+        ],
+        [
+          30.399081,
+          59.8179597
+        ],
+        [
+          30.3990274,
+          59.8178059
+        ],
+        [
+          30.3989603,
+          59.8177453
+        ],
+        [
+          30.3988462,
+          59.8176522
+        ],
+        [
+          30.3985507,
+          59.8174315
+        ]
+      ],
+      "source_osm_ids": [
+        "way/436993165"
+      ],
+      "source_segment_ids": [
+        "rail:436993165:6:0",
+        "rail:436993165:5:0",
+        "rail:436993165:4:0",
+        "rail:436993165:3:0",
+        "rail:436993165:2:0",
+        "rail:436993165:1:0"
+      ]
+    },
+    {
+      "id": "segment:78",
+      "source": "osm_node:922499055",
+      "target": "osm_node:922498797",
+      "segment_id": "segment:78",
+      "length_m": 32.71262520066604,
+      "geometry": [
+        [
+          30.3917275,
+          59.8009774
+        ],
+        [
+          30.391578,
+          59.8012612
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186585"
+      ],
+      "source_segment_ids": [
+        "rail:124186585:1:0"
+      ]
+    },
+    {
+      "id": "segment:37",
+      "source": "osm_node:1382891211",
+      "target": "osm_node:1382891203",
+      "segment_id": "segment:37",
+      "length_m": 129.58453357026687,
+      "geometry": [
+        [
+          30.3951554,
+          59.79626
+        ],
+        [
+          30.3953992,
+          59.7957587
+        ],
+        [
+          30.3957049,
+          59.7951303
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186615"
+      ],
+      "source_segment_ids": [
+        "rail:124186615:8:0",
+        "rail:124186615:9:0"
+      ]
+    },
+    {
+      "id": "segment:45",
+      "source": "osm_node:5884492419",
+      "target": "osm_node:1382891225",
+      "segment_id": "segment:45",
+      "length_m": 78.89782622481708,
+      "geometry": [
+        [
+          30.3924748,
+          59.799463
+        ],
+        [
+          30.3923083,
+          59.7997819
+        ],
+        [
+          30.3921299,
+          59.8001495
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186610"
+      ],
+      "source_segment_ids": [
+        "rail:124186610:2:0",
+        "rail:124186610:3:0"
+      ]
+    },
+    {
+      "id": "segment:70",
+      "source": "osm_node:5884492419",
+      "target": "osm_node:5884492420",
+      "segment_id": "segment:70",
+      "length_m": 42.99568124974998,
+      "geometry": [
+        [
+          30.3924748,
+          59.799463
+        ],
+        [
+          30.3923775,
+          59.7998458
+        ]
+      ],
+      "source_osm_ids": [
+        "way/623060027"
+      ],
+      "source_segment_ids": [
+        "rail:623060027:0:0"
+      ]
+    },
+    {
+      "id": "segment:2",
+      "source": "boundary:123587943:13:0:1",
+      "target": "osm_node:1753737837",
+      "segment_id": "segment:2",
+      "length_m": 968.8635546887191,
+      "geometry": [
+        [
+          30.385,
+          59.81285840503211
+        ],
+        [
+          30.3853984,
+          59.8120556
+        ],
+        [
+          30.3878637,
+          59.8070857
+        ],
+        [
+          30.3879702,
+          59.8068721
+        ],
+        [
+          30.3890573,
+          59.8046923
+        ],
+        [
+          30.3890988,
+          59.8046147
+        ],
+        [
+          30.3892009,
+          59.8044234
+        ]
+      ],
+      "source_osm_ids": [
+        "way/123587943"
+      ],
+      "source_segment_ids": [
+        "rail:123587943:13:0",
+        "rail:123587943:12:0",
+        "rail:123587943:11:0",
+        "rail:123587943:10:0",
+        "rail:123587943:9:0",
+        "rail:123587943:8:0"
+      ]
+    },
+    {
+      "id": "segment:79",
+      "source": "osm_node:922499125",
+      "target": "osm_node:922498797",
+      "segment_id": "segment:79",
+      "length_m": 219.54619773505084,
+      "geometry": [
+        [
+          30.3901656,
+          59.8030984
+        ],
+        [
+          30.3909129,
+          59.8021486
+        ],
+        [
+          30.3913731,
+          59.8015697
+        ],
+        [
+          30.391578,
+          59.8012612
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186585"
+      ],
+      "source_segment_ids": [
+        "rail:124186585:2:0",
+        "rail:124186585:3:0",
+        "rail:124186585:4:0"
+      ]
+    },
+    {
+      "id": "segment:87",
+      "source": "osm_node:922499125",
+      "target": "osm_node:922499002",
+      "segment_id": "segment:87",
+      "length_m": 78.88366316294766,
+      "geometry": [
+        [
+          30.3901656,
+          59.8030984
+        ],
+        [
+          30.3896841,
+          59.8037636
+        ]
+      ],
+      "source_osm_ids": [
+        "way/384216481"
+      ],
+      "source_segment_ids": [
+        "rail:384216481:0:0"
+      ]
+    },
+    {
+      "id": "segment:89",
+      "source": "osm_node:922499125",
+      "target": "osm_node:922499152",
+      "segment_id": "segment:89",
+      "length_m": 99.10124721775355,
+      "geometry": [
+        [
+          30.3901656,
+          59.8030984
+        ],
+        [
+          30.390578,
+          59.8027032
+        ],
+        [
+          30.390961,
+          59.8023044
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629652"
+      ],
+      "source_segment_ids": [
+        "rail:78629652:0:0",
+        "rail:78629652:1:0"
+      ]
+    },
+    {
+      "id": "segment:8",
+      "source": "boundary:124186599:1:0:1",
+      "target": "osm_node:1382891207",
+      "segment_id": "segment:8",
+      "length_m": 66.3206532334722,
+      "geometry": [
+        [
+          30.39675891201711,
+          59.795
+        ],
+        [
+          30.3966059,
+          59.795303
+        ],
+        [
+          30.3964363,
+          59.7955724
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186599"
+      ],
+      "source_segment_ids": [
+        "rail:124186599:1:0",
+        "rail:124186599:0:0"
+      ]
+    },
+    {
+      "id": "segment:52",
+      "source": "osm_node:5884650390",
+      "target": "osm_node:1676800895",
+      "segment_id": "segment:52",
+      "length_m": 49.73371985769507,
+      "geometry": [
+        [
+          30.3979494,
+          59.7967197
+        ],
+        [
+          30.3982577,
+          59.7963012
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78691637"
+      ],
+      "source_segment_ids": [
+        "rail:78691637:11:0"
+      ]
+    },
+    {
+      "id": "segment:68",
+      "source": "osm_node:5884650390",
+      "target": "osm_node:4674885248",
+      "segment_id": "segment:68",
+      "length_m": 56.032544569156435,
+      "geometry": [
+        [
+          30.3979494,
+          59.7967197
+        ],
+        [
+          30.3977095,
+          59.7972079
+        ]
+      ],
+      "source_osm_ids": [
+        "way/623077098"
+      ],
+      "source_segment_ids": [
+        "rail:623077098:0:0"
+      ]
+    },
+    {
+      "id": "segment:77",
+      "source": "osm_node:5884650390",
+      "target": "osm_node:922773436",
+      "segment_id": "segment:77",
+      "length_m": 604.9426450523005,
+      "geometry": [
+        [
+          30.3979494,
+          59.7967197
+        ],
+        [
+          30.3976162,
+          59.7971673
+        ],
+        [
+          30.3973903,
+          59.7974476
+        ],
+        [
+          30.3970491,
+          59.7977414
+        ],
+        [
+          30.3966408,
+          59.7980542
+        ],
+        [
+          30.3960755,
+          59.7984318
+        ],
+        [
+          30.3940153,
+          59.7995824
+        ],
+        [
+          30.3928661,
+          59.8002628
+        ],
+        [
+          30.3927256,
+          59.8003681
+        ],
+        [
+          30.3924996,
+          59.8005408
+        ],
+        [
+          30.3923729,
+          59.8006661
+        ],
+        [
+          30.3922647,
+          59.8007759
+        ],
+        [
+          30.3919027,
+          59.8011558
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78691637"
+      ],
+      "source_segment_ids": [
+        "rail:78691637:12:0",
+        "rail:78691637:13:0",
+        "rail:78691637:14:0",
+        "rail:78691637:15:0",
+        "rail:78691637:16:0",
+        "rail:78691637:17:0",
+        "rail:78691637:18:0",
+        "rail:78691637:19:0",
+        "rail:78691637:20:0",
+        "rail:78691637:21:0",
+        "rail:78691637:22:0",
+        "rail:78691637:23:0"
+      ]
+    },
+    {
+      "id": "segment:18",
+      "source": "osm_node:1676800795",
+      "target": "boundary:155275907:41:0:0",
+      "segment_id": "segment:18",
+      "length_m": 96.80712054759465,
+      "geometry": [
+        [
+          30.3987931,
+          59.7957739
+        ],
+        [
+          30.399577171647888,
+          59.795
+        ]
+      ],
+      "source_osm_ids": [
+        "way/155275907"
+      ],
+      "source_segment_ids": [
+        "rail:155275907:41:0"
+      ]
+    },
+    {
+      "id": "segment:50",
+      "source": "osm_node:1676800795",
+      "target": "osm_node:1676800895",
+      "segment_id": "segment:50",
+      "length_m": 65.98955872373139,
+      "geometry": [
+        [
+          30.3987931,
+          59.7957739
+        ],
+        [
+          30.3982577,
+          59.7963012
+        ]
+      ],
+      "source_osm_ids": [
+        "way/155275907"
+      ],
+      "source_segment_ids": [
+        "rail:155275907:42:0"
+      ]
+    },
+    {
+      "id": "segment:51",
+      "source": "osm_node:1676800795",
+      "target": "osm_node:4674885248",
+      "segment_id": "segment:51",
+      "length_m": 170.97680009475522,
+      "geometry": [
+        [
+          30.3987931,
+          59.7957739
+        ],
+        [
+          30.3983666,
+          59.7963052
+        ],
+        [
+          30.3979965,
+          59.7968017
+        ],
+        [
+          30.3977095,
+          59.7972079
+        ]
+      ],
+      "source_osm_ids": [
+        "way/473361421"
+      ],
+      "source_segment_ids": [
+        "rail:473361421:0:0",
+        "rail:473361421:1:0",
+        "rail:473361421:2:0"
+      ]
+    },
+    {
+      "id": "segment:31",
+      "source": "boundary:78691637:10:0:0",
+      "target": "osm_node:1676800895",
+      "segment_id": "segment:31",
+      "length_m": 154.28669812432756,
+      "geometry": [
+        [
+          30.39919842163548,
+          59.795
+        ],
+        [
+          30.3982577,
+          59.7963012
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78691637"
+      ],
+      "source_segment_ids": [
+        "rail:78691637:10:0"
+      ]
+    },
+    {
+      "id": "segment:80",
+      "source": "osm_node:922498797",
+      "target": "osm_node:922498925",
+      "segment_id": "segment:80",
+      "length_m": 73.59935983875259,
+      "geometry": [
+        [
+          30.391578,
+          59.8012612
+        ],
+        [
+          30.3912624,
+          59.8019024
+        ]
+      ],
+      "source_osm_ids": [
+        "way/384216483"
+      ],
+      "source_segment_ids": [
+        "rail:384216483:3:0"
+      ]
+    },
+    {
+      "id": "segment:16",
+      "source": "boundary:128395362:9:0:1",
+      "target": "boundary:128395362:3:0:0",
+      "segment_id": "segment:16",
+      "length_m": 2029.0409779724837,
+      "geometry": [
+        [
+          30.393790256154777,
+          59.795
+        ],
+        [
+          30.3933061,
+          59.795976
+        ],
+        [
+          30.38917,
+          59.8043285
+        ],
+        [
+          30.3890329,
+          59.804607
+        ],
+        [
+          30.3889647,
+          59.8047456
+        ],
+        [
+          30.3877952,
+          59.8070782
+        ],
+        [
+          30.3865275,
+          59.8096191
+        ],
+        [
+          30.385,
+          59.81266587096346
+        ]
+      ],
+      "source_osm_ids": [
+        "way/128395362"
+      ],
+      "source_segment_ids": [
+        "rail:128395362:3:0",
+        "rail:128395362:4:0",
+        "rail:128395362:5:0",
+        "rail:128395362:6:0",
+        "rail:128395362:7:0",
+        "rail:128395362:8:0",
+        "rail:128395362:9:0"
+      ]
+    },
+    {
+      "id": "segment:47",
+      "source": "osm_node:1676735397",
+      "target": "osm_node:3931679287",
+      "segment_id": "segment:47",
+      "length_m": 447.6577705385091,
+      "geometry": [
+        [
+          30.3980878,
+          59.8170383
+        ],
+        [
+          30.3985666,
+          59.8172767
+        ],
+        [
+          30.3987287,
+          59.8173744
+        ],
+        [
+          30.3989659,
+          59.8174882
+        ],
+        [
+          30.3991993,
+          59.8176093
+        ],
+        [
+          30.3995173,
+          59.8178262
+        ],
+        [
+          30.4002053,
+          59.8183745
+        ],
+        [
+          30.400354,
+          59.8185373
+        ],
+        [
+          30.4005096,
+          59.8187639
+        ],
+        [
+          30.4006652,
+          59.8191518
+        ],
+        [
+          30.400743,
+          59.8195185
+        ],
+        [
+          30.4008435,
+          59.8199961
+        ],
+        [
+          30.4008889,
+          59.8206317
+        ]
+      ],
+      "source_osm_ids": [
+        "way/155266847"
+      ],
+      "source_segment_ids": [
+        "rail:155266847:0:0",
+        "rail:155266847:1:0",
+        "rail:155266847:2:0",
+        "rail:155266847:3:0",
+        "rail:155266847:4:0",
+        "rail:155266847:5:0",
+        "rail:155266847:6:0",
+        "rail:155266847:7:0",
+        "rail:155266847:8:0",
+        "rail:155266847:9:0",
+        "rail:155266847:10:0",
+        "rail:155266847:11:0"
+      ]
+    },
+    {
+      "id": "segment:48",
+      "source": "osm_node:1676735397",
+      "target": "osm_node:1676735406",
+      "segment_id": "segment:48",
+      "length_m": 380.86852992028264,
+      "geometry": [
+        [
+          30.3980878,
+          59.8170383
+        ],
+        [
+          30.3977954,
+          59.8168461
+        ],
+        [
+          30.394334,
+          59.8141907
+        ]
+      ],
+      "source_osm_ids": [
+        "way/436993163"
+      ],
+      "source_segment_ids": [
+        "rail:436993163:1:0",
+        "rail:436993163:0:0"
+      ]
+    },
+    {
+      "id": "segment:49",
+      "source": "osm_node:1676735397",
+      "target": "osm_node:4348258667",
+      "segment_id": "segment:49",
+      "length_m": 50.92667531223969,
+      "geometry": [
+        [
+          30.3980878,
+          59.8170383
+        ],
+        [
+          30.3985507,
+          59.8174315
+        ]
+      ],
+      "source_osm_ids": [
+        "way/436993165"
+      ],
+      "source_segment_ids": [
+        "rail:436993165:0:0"
+      ]
+    },
+    {
+      "id": "segment:29",
+      "source": "boundary:78629648:6:0:1",
+      "target": "osm_node:922498856",
+      "segment_id": "segment:29",
+      "length_m": 240.1821778022358,
+      "geometry": [
+        [
+          30.39885790424186,
+          59.795
+        ],
+        [
+          30.3978566,
+          59.796293
+        ],
+        [
+          30.3973285,
+          59.7970133
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629648"
+      ],
+      "source_segment_ids": [
+        "rail:78629648:6:0",
+        "rail:78629648:5:0"
+      ]
+    },
+    {
+      "id": "segment:22",
+      "source": "osm_node:922499002",
+      "target": "boundary:384216481:6:0:1",
+      "segment_id": "segment:22",
+      "length_m": 1066.0052889494546,
+      "geometry": [
+        [
+          30.3896841,
+          59.8037636
+        ],
+        [
+          30.387993,
+          59.8071388
+        ],
+        [
+          30.3879088,
+          59.8073058
+        ],
+        [
+          30.3873868,
+          59.8082736
+        ],
+        [
+          30.3870973,
+          59.8088342
+        ],
+        [
+          30.3859788,
+          59.8110568
+        ],
+        [
+          30.385,
+          59.813036304027605
+        ]
+      ],
+      "source_osm_ids": [
+        "way/384216481"
+      ],
+      "source_segment_ids": [
+        "rail:384216481:6:0",
+        "rail:384216481:5:0",
+        "rail:384216481:4:0",
+        "rail:384216481:3:0",
+        "rail:384216481:2:0",
+        "rail:384216481:1:0"
+      ]
+    },
+    {
+      "id": "segment:53",
+      "source": "osm_node:922499002",
+      "target": "osm_node:1753737837",
+      "segment_id": "segment:53",
+      "length_m": 78.35153956822298,
+      "geometry": [
+        [
+          30.3896841,
+          59.8037636
+        ],
+        [
+          30.3892009,
+          59.8044234
+        ]
+      ],
+      "source_osm_ids": [
+        "way/163693734"
+      ],
+      "source_segment_ids": [
+        "rail:163693734:0:0"
+      ]
+    },
+    {
+      "id": "segment:6",
+      "source": "osm_node:1382891216",
+      "target": "boundary:124186590:3:0:1",
+      "segment_id": "segment:6",
+      "length_m": 514.3512731045039,
+      "geometry": [
+        [
+          30.3927492,
+          59.7994641
+        ],
+        [
+          30.3929519,
+          59.7991905
+        ],
+        [
+          30.3931219,
+          59.7989136
+        ],
+        [
+          30.3932207,
+          59.7987173
+        ],
+        [
+          30.395070430560335,
+          59.795
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186590"
+      ],
+      "source_segment_ids": [
+        "rail:124186590:3:0",
+        "rail:124186590:2:0",
+        "rail:124186590:1:0",
+        "rail:124186590:0:0"
+      ]
+    },
+    {
+      "id": "segment:10",
+      "source": "osm_node:1382891216",
+      "target": "boundary:124186603:1:0:0",
+      "segment_id": "segment:10",
+      "length_m": 512.907877685206,
+      "geometry": [
+        [
+          30.3927492,
+          59.7994641
+        ],
+        [
+          30.3930355,
+          59.7989055
+        ],
+        [
+          30.394982917362565,
+          59.795
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186603"
+      ],
+      "source_segment_ids": [
+        "rail:124186603:1:0",
+        "rail:124186603:2:0"
+      ]
+    },
+    {
+      "id": "segment:41",
+      "source": "osm_node:1382891216",
+      "target": "osm_node:1382891222",
+      "segment_id": "segment:41",
+      "length_m": 47.76191756196972,
+      "geometry": [
+        [
+          30.3927492,
+          59.7994641
+        ],
+        [
+          30.3924612,
+          59.7998675
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186603"
+      ],
+      "source_segment_ids": [
+        "rail:124186603:3:0"
+      ]
+    },
+    {
+      "id": "segment:74",
+      "source": "osm_node:922498925",
+      "target": "osm_node:5884492424",
+      "segment_id": "segment:74",
+      "length_m": 73.8188916656681,
+      "geometry": [
+        [
+          30.3912624,
+          59.8019024
+        ],
+        [
+          30.3916716,
+          59.8012727
+        ]
+      ],
+      "source_osm_ids": [
+        "way/623060035"
+      ],
+      "source_segment_ids": [
+        "rail:623060035:0:0"
+      ]
+    },
+    {
+      "id": "segment:83",
+      "source": "osm_node:922498925",
+      "target": "osm_node:922499152",
+      "segment_id": "segment:83",
+      "length_m": 47.88436872690236,
+      "geometry": [
+        [
+          30.3912624,
+          59.8019024
+        ],
+        [
+          30.3911656,
+          59.8020427
+        ],
+        [
+          30.390961,
+          59.8023044
+        ]
+      ],
+      "source_osm_ids": [
+        "way/384216483"
+      ],
+      "source_segment_ids": [
+        "rail:384216483:2:0",
+        "rail:384216483:1:0"
+      ]
+    },
+    {
+      "id": "segment:26",
+      "source": "osm_node:922773436",
+      "target": "boundary:78629602:14:0:1",
+      "segment_id": "segment:26",
+      "length_m": 806.8348197002092,
+      "geometry": [
+        [
+          30.3919027,
+          59.8011558
+        ],
+        [
+          30.3922072,
+          59.8007403
+        ],
+        [
+          30.3924595,
+          59.8004826
+        ],
+        [
+          30.3925586,
+          59.8004007
+        ],
+        [
+          30.3928214,
+          59.8002127
+        ],
+        [
+          30.3936225,
+          59.7997339
+        ],
+        [
+          30.3944127,
+          59.7992849
+        ],
+        [
+          30.3959824,
+          59.798411
+        ],
+        [
+          30.3962662,
+          59.7982393
+        ],
+        [
+          30.3965128,
+          59.7980724
+        ],
+        [
+          30.3969569,
+          59.7977359
+        ],
+        [
+          30.3972366,
+          59.7974585
+        ],
+        [
+          30.3974988,
+          59.7971576
+        ],
+        [
+          30.399110794657243,
+          59.795
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629602"
+      ],
+      "source_segment_ids": [
+        "rail:78629602:14:0",
+        "rail:78629602:13:0",
+        "rail:78629602:12:0",
+        "rail:78629602:11:0",
+        "rail:78629602:10:0",
+        "rail:78629602:9:0",
+        "rail:78629602:8:0",
+        "rail:78629602:7:0",
+        "rail:78629602:6:0",
+        "rail:78629602:5:0",
+        "rail:78629602:4:0",
+        "rail:78629602:3:0",
+        "rail:78629602:2:0"
+      ]
+    },
+    {
+      "id": "segment:59",
+      "source": "osm_node:922773436",
+      "target": "osm_node:224377043",
+      "segment_id": "segment:59",
+      "length_m": 77.53738415975678,
+      "geometry": [
+        [
+          30.3919027,
+          59.8011558
+        ],
+        [
+          30.3917368,
+          59.8013692
+        ],
+        [
+          30.3914149,
+          59.8018069
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629602"
+      ],
+      "source_segment_ids": [
+        "rail:78629602:0:0",
+        "rail:78629602:1:0"
+      ]
+    },
+    {
+      "id": "segment:4",
+      "source": "boundary:124100872:14:0:1",
+      "target": "osm_node:5884650389",
+      "segment_id": "segment:4",
+      "length_m": 119.97024327470409,
+      "geometry": [
+        [
+          30.399017423306294,
+          59.795
+        ],
+        [
+          30.398263,
+          59.7960075
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124100872"
+      ],
+      "source_segment_ids": [
+        "rail:124100872:14:0"
+      ]
+    },
+    {
+      "id": "segment:63",
+      "source": "osm_node:922499046",
+      "target": "osm_node:224377045",
+      "segment_id": "segment:63",
+      "length_m": 180.16975844243453,
+      "geometry": [
+        [
+          30.3933946,
+          59.7997848
+        ],
+        [
+          30.3927548,
+          59.8001517
+        ],
+        [
+          30.3924633,
+          59.8003413
+        ],
+        [
+          30.3923678,
+          59.8004107
+        ],
+        [
+          30.3921692,
+          59.8005849
+        ],
+        [
+          30.3919474,
+          59.8008589
+        ],
+        [
+          30.3917278,
+          59.801146
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124100872"
+      ],
+      "source_segment_ids": [
+        "rail:124100872:0:0",
+        "rail:124100872:1:0",
+        "rail:124100872:2:0",
+        "rail:124100872:3:0",
+        "rail:124100872:4:0",
+        "rail:124100872:5:0"
+      ]
+    },
+    {
+      "id": "segment:75",
+      "source": "osm_node:922499046",
+      "target": "osm_node:5884650389",
+      "segment_id": "segment:75",
+      "length_m": 508.27634459772094,
+      "geometry": [
+        [
+          30.3933946,
+          59.7997848
+        ],
+        [
+          30.3948284,
+          59.7989781
+        ],
+        [
+          30.3961254,
+          59.7982565
+        ],
+        [
+          30.3964783,
+          59.7980155
+        ],
+        [
+          30.396832,
+          59.7977276
+        ],
+        [
+          30.3971505,
+          59.7974309
+        ],
+        [
+          30.3976251,
+          59.7968753
+        ],
+        [
+          30.3980293,
+          59.7963196
+        ],
+        [
+          30.398263,
+          59.7960075
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124100872"
+      ],
+      "source_segment_ids": [
+        "rail:124100872:13:0",
+        "rail:124100872:12:0",
+        "rail:124100872:11:0",
+        "rail:124100872:10:0",
+        "rail:124100872:9:0",
+        "rail:124100872:8:0",
+        "rail:124100872:7:0",
+        "rail:124100872:6:0"
+      ]
+    },
+    {
+      "id": "segment:81",
+      "source": "osm_node:922499046",
+      "target": "osm_node:922498829",
+      "segment_id": "segment:81",
+      "length_m": 141.51809528453114,
+      "geometry": [
+        [
+          30.3933946,
+          59.7997848
+        ],
+        [
+          30.3938165,
+          59.7994699
+        ],
+        [
+          30.3940679,
+          59.7992754
+        ],
+        [
+          30.3945798,
+          59.7989682
+        ],
+        [
+          30.3949217,
+          59.7987774
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629632"
+      ],
+      "source_segment_ids": [
+        "rail:78629632:27:0",
+        "rail:78629632:28:0",
+        "rail:78629632:29:0",
+        "rail:78629632:30:0"
+      ]
+    },
+    {
+      "id": "segment:86",
+      "source": "osm_node:922498975",
+      "target": "osm_node:922499152",
+      "segment_id": "segment:86",
+      "length_m": 91.01758740381688,
+      "geometry": [
+        [
+          30.3903773,
+          59.8030666
+        ],
+        [
+          30.390961,
+          59.8023044
+        ]
+      ],
+      "source_osm_ids": [
+        "way/384216483"
+      ],
+      "source_segment_ids": [
+        "rail:384216483:0:0"
+      ]
+    },
+    {
+      "id": "segment:76",
+      "source": "osm_node:922498856",
+      "target": "osm_node:5884650389",
+      "segment_id": "segment:76",
+      "length_m": 123.82740126172789,
+      "geometry": [
+        [
+          30.3973285,
+          59.7970133
+        ],
+        [
+          30.397654,
+          59.7966792
+        ],
+        [
+          30.3979367,
+          59.7963264
+        ],
+        [
+          30.398263,
+          59.7960075
+        ]
+      ],
+      "source_osm_ids": [
+        "way/623077097"
+      ],
+      "source_segment_ids": [
+        "rail:623077097:2:0",
+        "rail:623077097:1:0",
+        "rail:623077097:0:0"
+      ]
+    },
+    {
+      "id": "segment:82",
+      "source": "osm_node:922498856",
+      "target": "osm_node:922498829",
+      "segment_id": "segment:82",
+      "length_m": 240.97557427012512,
+      "geometry": [
+        [
+          30.3973285,
+          59.7970133
+        ],
+        [
+          30.3970515,
+          59.7973753
+        ],
+        [
+          30.3964921,
+          59.7978759
+        ],
+        [
+          30.3962878,
+          59.7980151
+        ],
+        [
+          30.3954166,
+          59.7985172
+        ],
+        [
+          30.3949217,
+          59.7987774
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629648"
+      ],
+      "source_segment_ids": [
+        "rail:78629648:0:0",
+        "rail:78629648:1:0",
+        "rail:78629648:2:0",
+        "rail:78629648:3:0",
+        "rail:78629648:4:0"
+      ]
+    },
+    {
+      "id": "segment:38",
+      "source": "osm_node:1382891207",
+      "target": "osm_node:1382891210",
+      "segment_id": "segment:38",
+      "length_m": 59.18258916547775,
+      "geometry": [
+        [
+          30.3964363,
+          59.7955724
+        ],
+        [
+          30.3963554,
+          59.7957407
+        ],
+        [
+          30.3962584,
+          59.7960954
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186588"
+      ],
+      "source_segment_ids": [
+        "rail:124186588:1:0",
+        "rail:124186588:0:0"
+      ]
+    },
+    {
+      "id": "segment:60",
+      "source": "osm_node:224377043",
+      "target": "osm_node:5884492424",
+      "segment_id": "segment:60",
+      "length_m": 61.2342040149737,
+      "geometry": [
+        [
+          30.3914149,
+          59.8018069
+        ],
+        [
+          30.3916716,
+          59.8012727
+        ]
+      ],
+      "source_osm_ids": [
+        "way/170295051"
+      ],
+      "source_segment_ids": [
+        "rail:170295051:1:0"
+      ]
+    },
+    {
+      "id": "segment:34",
+      "source": "osm_node:8622978120",
+      "target": "osm_node:12298152959",
+      "segment_id": "segment:34",
+      "length_m": 5.525224627781804,
+      "geometry": [
+        [
+          30.4083726,
+          59.8238402
+        ],
+        [
+          30.40828,
+          59.8238233
+        ]
+      ],
+      "source_osm_ids": [
+        "way/1329243621"
+      ],
+      "source_segment_ids": [
+        "rail:1329243621:0:0"
+      ]
+    },
+    {
+      "id": "segment:21",
+      "source": "boundary:170295050:9:0:1",
+      "target": "osm_node:1814893300",
+      "segment_id": "segment:21",
+      "length_m": 1130.009117904629,
+      "geometry": [
+        [
+          30.385,
+          59.819639839535434
+        ],
+        [
+          30.3850182,
+          59.8196432
+        ],
+        [
+          30.3869153,
+          59.8200791
+        ],
+        [
+          30.3897309,
+          59.8205667
+        ],
+        [
+          30.4029974,
+          59.822905
+        ],
+        [
+          30.403316,
+          59.8229695
+        ],
+        [
+          30.4039411,
+          59.8230783
+        ]
+      ],
+      "source_osm_ids": [
+        "way/170295050"
+      ],
+      "source_segment_ids": [
+        "rail:170295050:9:0",
+        "rail:170295050:8:0",
+        "rail:170295050:7:0",
+        "rail:170295050:6:0",
+        "rail:170295050:5:0",
+        "rail:170295050:4:0"
+      ]
+    },
+    {
+      "id": "segment:40",
+      "source": "osm_node:922498829",
+      "target": "osm_node:1382891210",
+      "segment_id": "segment:40",
+      "length_m": 314.77524658282437,
+      "geometry": [
+        [
+          30.3949217,
+          59.7987774
+        ],
+        [
+          30.3952702,
+          59.7985517
+        ],
+        [
+          30.3955324,
+          59.7983048
+        ],
+        [
+          30.3957301,
+          59.7980539
+        ],
+        [
+          30.395802,
+          59.7978398
+        ],
+        [
+          30.3958171,
+          59.7974865
+        ],
+        [
+          30.395821,
+          59.79697
+        ],
+        [
+          30.3959013,
+          59.7967685
+        ],
+        [
+          30.396114,
+          59.7963397
+        ],
+        [
+          30.3962584,
+          59.7960954
+        ]
+      ],
+      "source_osm_ids": [
+        "way/78629632"
+      ],
+      "source_segment_ids": [
+        "rail:78629632:18:0",
+        "rail:78629632:19:0",
+        "rail:78629632:20:0",
+        "rail:78629632:21:0",
+        "rail:78629632:22:0",
+        "rail:78629632:23:0",
+        "rail:78629632:24:0",
+        "rail:78629632:25:0",
+        "rail:78629632:26:0"
+      ]
+    },
+    {
+      "id": "segment:66",
+      "source": "osm_node:4348258667",
+      "target": "osm_node:4348258579",
+      "segment_id": "segment:66",
+      "length_m": 409.7605193426111,
+      "geometry": [
+        [
+          30.3985507,
+          59.8174315
+        ],
+        [
+          30.3982616,
+          59.8172888
+        ],
+        [
+          30.3979666,
+          59.8171405
+        ],
+        [
+          30.3976823,
+          59.8170002
+        ],
+        [
+          30.3975847,
+          59.8169239
+        ],
+        [
+          30.3944159,
+          59.8144156
+        ]
+      ],
+      "source_osm_ids": [
+        "way/436993162",
+        "way/436993164"
+      ],
+      "source_segment_ids": [
+        "rail:436993162:0:0",
+        "rail:436993164:3:0",
+        "rail:436993164:2:0",
+        "rail:436993164:1:0",
+        "rail:436993164:0:0"
+      ]
+    },
+    {
+      "id": "segment:20",
+      "source": "osm_node:4794667501",
+      "target": "boundary:165915141:5:0:1",
+      "segment_id": "segment:20",
+      "length_m": 253.38675158428487,
+      "geometry": [
+        [
+          30.4061771,
+          59.8233799
+        ],
+        [
+          30.4064535,
+          59.823406
+        ],
+        [
+          30.4070395,
+          59.8234465
+        ],
+        [
+          30.4073185,
+          59.8234667
+        ],
+        [
+          30.4075921,
+          59.8235004
+        ],
+        [
+          30.4078856,
+          59.8235423
+        ],
+        [
+          30.410508177650645,
+          59.824
+        ]
+      ],
+      "source_osm_ids": [
+        "way/165915141"
+      ],
+      "source_segment_ids": [
+        "rail:165915141:5:0",
+        "rail:165915141:4:0",
+        "rail:165915141:3:0",
+        "rail:165915141:2:0",
+        "rail:165915141:1:0",
+        "rail:165915141:0:0"
+      ]
+    },
+    {
+      "id": "segment:69",
+      "source": "osm_node:4794667501",
+      "target": "osm_node:4794667502",
+      "segment_id": "segment:69",
+      "length_m": 34.88357434915956,
+      "geometry": [
+        [
+          30.4061771,
+          59.8233799
+        ],
+        [
+          30.4055723,
+          59.8233071
+        ]
+      ],
+      "source_osm_ids": [
+        "way/165915139"
+      ],
+      "source_segment_ids": [
+        "rail:165915139:0:0"
+      ]
+    },
+    {
+      "id": "segment:12",
+      "source": "osm_node:1382891203",
+      "target": "boundary:124186607:4:0:0",
+      "segment_id": "segment:12",
+      "length_m": 14.597753649783304,
+      "geometry": [
+        [
+          30.3957049,
+          59.7951303
+        ],
+        [
+          30.39573228346141,
+          59.795
+        ]
+      ],
+      "source_osm_ids": [
+        "way/124186607"
+      ],
+      "source_segment_ids": [
+        "rail:124186607:4:0"
+      ]
+    },
+    {
+      "id": "segment:32",
+      "source": "osm_node:12298152959",
+      "target": "osm_node:1814893300",
+      "segment_id": "segment:32",
+      "length_m": 257.1650104969641,
+      "geometry": [
+        [
+          30.40828,
+          59.8238233
+        ],
+        [
+          30.406997,
+          59.8236021
+        ],
+        [
+          30.405483,
+          59.8233411
+        ],
+        [
+          30.4046633,
+          59.8232047
+        ],
+        [
+          30.4039411,
+          59.8230783
+        ]
+      ],
+      "source_osm_ids": [
+        "way/170295050"
+      ],
+      "source_segment_ids": [
+        "rail:170295050:0:0",
+        "rail:170295050:1:0",
+        "rail:170295050:2:0",
+        "rail:170295050:3:0"
+      ]
+    },
+    {
+      "id": "segment:54",
+      "source": "osm_node:1814893300",
+      "target": "osm_node:1814893304",
+      "segment_id": "segment:54",
+      "length_m": 81.56365670118814,
+      "geometry": [
+        [
+          30.4039411,
+          59.8230783
+        ],
+        [
+          30.4041977,
+          59.8231166
+        ],
+        [
+          30.4046584,
+          59.8231763
+        ],
+        [
+          30.405344,
+          59.8232704
+        ]
+      ],
+      "source_osm_ids": [
+        "way/170333224"
+      ],
+      "source_segment_ids": [
+        "rail:170333224:0:0",
+        "rail:170333224:1:0",
+        "rail:170333224:2:0"
+      ]
+    },
+    {
+      "id": "segment:64",
+      "source": "osm_node:5884492424",
+      "target": "osm_node:224377045",
+      "segment_id": "segment:64",
+      "length_m": 14.46374918056163,
+      "geometry": [
+        [
+          30.3916716,
+          59.8012727
+        ],
+        [
+          30.3917278,
+          59.801146
+        ]
+      ],
+      "source_osm_ids": [
+        "way/170295051"
+      ],
+      "source_segment_ids": [
+        "rail:170295051:0:0"
+      ]
+    },
+    {
+      "id": "segment:67",
+      "source": "osm_node:4674885248",
+      "target": "osm_node:4674885238",
+      "segment_id": "segment:67",
+      "length_m": 412.81412010736074,
+      "geometry": [
+        [
+          30.3977095,
+          59.7972079
+        ],
+        [
+          30.3975351,
+          59.79744
+        ],
+        [
+          30.3973957,
+          59.7976073
+        ],
+        [
+          30.3972481,
+          59.797753
+        ],
+        [
+          30.3970872,
+          59.7979014
+        ],
+        [
+          30.3968807,
+          59.7980593
+        ],
+        [
+          30.3965454,
+          59.7982819
+        ],
+        [
+          30.3962048,
+          59.7984965
+        ],
+        [
+          30.3952633,
+          59.79902
+        ],
+        [
+          30.3943916,
+          59.7995124
+        ],
+        [
+          30.3932739,
+          59.8001267
+        ]
+      ],
+      "source_osm_ids": [
+        "way/473361421"
+      ],
+      "source_segment_ids": [
+        "rail:473361421:12:0",
+        "rail:473361421:11:0",
+        "rail:473361421:10:0",
+        "rail:473361421:9:0",
+        "rail:473361421:8:0",
+        "rail:473361421:7:0",
+        "rail:473361421:6:0",
+        "rail:473361421:5:0",
+        "rail:473361421:4:0",
+        "rail:473361421:3:0"
+      ]
+    },
+    {
+      "id": "segment:56",
+      "source": "osm_node:4794667502",
+      "target": "osm_node:1814893304",
+      "segment_id": "segment:56",
+      "length_m": 13.443857704128998,
+      "geometry": [
+        [
+          30.4055723,
+          59.8233071
+        ],
+        [
+          30.405344,
+          59.8232704
+        ]
+      ],
+      "source_osm_ids": [
+        "way/384216482"
+      ],
+      "source_segment_ids": [
+        "rail:384216482:52:0"
+      ]
+    },
+    {
+      "id": "segment:55",
+      "source": "osm_node:224377039",
+      "target": "osm_node:1814893304",
+      "segment_id": "segment:55",
+      "length_m": 2214.3615469810593,
+      "geometry": [
+        [
+          30.3887701,
+          59.8063201
+        ],
+        [
+          30.3887253,
+          59.8064226
+        ],
+        [
+          30.3885631,
+          59.8068759
+        ],
+        [
+          30.3884628,
+          59.8071224
+        ],
+        [
+          30.3883606,
+          59.8073735
+        ],
+        [
+          30.3883309,
+          59.8074604
+        ],
+        [
+          30.3882225,
+          59.8077771
+        ],
+        [
+          30.3882493,
+          59.8081135
+        ],
+        [
+          30.3883287,
+          59.8085178
+        ],
+        [
+          30.388482,
+          59.8088718
+        ],
+        [
+          30.3886382,
+          59.8091138
+        ],
+        [
+          30.3888609,
+          59.8094038
+        ],
+        [
+          30.3892752,
+          59.8097895
+        ],
+        [
+          30.3896984,
+          59.8101389
+        ],
+        [
+          30.3905989,
+          59.8108591
+        ],
+        [
+          30.3918208,
+          59.8117904
+        ],
+        [
+          30.3937925,
+          59.8133219
+        ],
+        [
+          30.396114,
+          59.8150979
+        ],
+        [
+          30.39895,
+          59.8173034
+        ],
+        [
+          30.3992372,
+          59.8175202
+        ],
+        [
+          30.4002054,
+          59.8182721
+        ],
+        [
+          30.4004783,
+          59.8185387
+        ],
+        [
+          30.400654,
+          59.8187675
+        ],
+        [
+          30.4007928,
+          59.8190883
+        ],
+        [
+          30.4008836,
+          59.8194481
+        ],
+        [
+          30.4009313,
+          59.8198961
+        ],
+        [
+          30.4009881,
+          59.8205084
+        ],
+        [
+          30.4010137,
+          59.8207599
+        ],
+        [
+          30.4010361,
+          59.8209707
+        ],
+        [
+          30.401081,
+          59.8211702
+        ],
+        [
+          30.4011213,
+          59.8212828
+        ],
+        [
+          30.4011984,
+          59.8214675
+        ],
+        [
+          30.4012804,
+          59.8216152
+        ],
+        [
+          30.4013635,
+          59.8217328
+        ],
+        [
+          30.4014702,
+          59.8218646
+        ],
+        [
+          30.4016058,
+          59.8219925
+        ],
+        [
+          30.4017555,
+          59.822116
+        ],
+        [
+          30.4019366,
+          59.8222508
+        ],
+        [
+          30.4021251,
+          59.8223708
+        ],
+        [
+          30.4023355,
+          59.8224845
+        ],
+        [
+          30.4024653,
+          59.8225469
+        ],
+        [
+          30.4026548,
+          59.822629
+        ],
+        [
+          30.4028426,
+          59.8227016
+        ],
+        [
+          30.4030954,
+          59.8227916
+        ],
+        [
+          30.4033641,
+          59.8228734
+        ],
+        [
+          30.4036034,
+          59.8229395
+        ],
+        [
+          30.4038133,
+          59.8229914
+        ],
+        [
+          30.4039954,
+          59.8230328
+        ],
+        [
+          30.4041625,
+          59.8230652
+        ],
+        [
+          30.4044417,
+          59.8231162
+        ],
+        [
+          30.4046537,
+          59.8231551
+        ],
+        [
+          30.4048062,
+          59.8231817
+        ],
+        [
+          30.405344,
+          59.8232704
+        ]
+      ],
+      "source_osm_ids": [
+        "way/384216482"
+      ],
+      "source_segment_ids": [
+        "rail:384216482:51:0",
+        "rail:384216482:50:0",
+        "rail:384216482:49:0",
+        "rail:384216482:48:0",
+        "rail:384216482:47:0",
+        "rail:384216482:46:0",
+        "rail:384216482:45:0",
+        "rail:384216482:44:0",
+        "rail:384216482:43:0",
+        "rail:384216482:42:0",
+        "rail:384216482:41:0",
+        "rail:384216482:40:0",
+        "rail:384216482:39:0",
+        "rail:384216482:38:0",
+        "rail:384216482:37:0",
+        "rail:384216482:36:0",
+        "rail:384216482:35:0",
+        "rail:384216482:34:0",
+        "rail:384216482:33:0",
+        "rail:384216482:32:0",
+        "rail:384216482:31:0",
+        "rail:384216482:30:0",
+        "rail:384216482:29:0",
+        "rail:384216482:28:0",
+        "rail:384216482:27:0",
+        "rail:384216482:26:0",
+        "rail:384216482:25:0",
+        "rail:384216482:24:0",
+        "rail:384216482:23:0",
+        "rail:384216482:22:0",
+        "rail:384216482:21:0",
+        "rail:384216482:20:0",
+        "rail:384216482:19:0",
+        "rail:384216482:18:0",
+        "rail:384216482:17:0",
+        "rail:384216482:16:0",
+        "rail:384216482:15:0",
+        "rail:384216482:14:0",
+        "rail:384216482:13:0",
+        "rail:384216482:12:0",
+        "rail:384216482:11:0",
+        "rail:384216482:10:0",
+        "rail:384216482:9:0",
+        "rail:384216482:8:0",
+        "rail:384216482:7:0",
+        "rail:384216482:6:0",
+        "rail:384216482:5:0",
+        "rail:384216482:4:0",
+        "rail:384216482:3:0",
+        "rail:384216482:2:0",
+        "rail:384216482:1:0",
+        "rail:384216482:0:0"
+      ]
+    },
+    {
+      "id": "segment:25",
+      "source": "boundary:623060030:6:0:1",
+      "target": "osm_node:1382891222",
+      "segment_id": "segment:25",
+      "length_m": 564.2938537001596,
+      "geometry": [
+        [
+          30.395175473208216,
+          59.795
+        ],
+        [
+          30.3933434,
+          59.7986753
+        ],
+        [
+          30.3931336,
+          59.799048
+        ],
+        [
+          30.3929951,
+          59.7992595
+        ],
+        [
+          30.3927658,
+          59.7995558
+        ],
+        [
+          30.3924612,
+          59.7998675
+        ]
+      ],
+      "source_osm_ids": [
+        "way/623060030"
+      ],
+      "source_segment_ids": [
+        "rail:623060030:6:0",
+        "rail:623060030:5:0",
+        "rail:623060030:4:0",
+        "rail:623060030:3:0",
+        "rail:623060030:2:0"
+      ]
+    }
+  ],
+  "facility_candidates": [
+    {
+      "id": "node/922690113",
+      "object_type": "rail_facility",
+      "node_kind": "station",
+      "name": "Юный",
+      "status": "candidate",
+      "longitude": 30.3880789,
+      "latitude": 59.8057207,
+      "connection_status": "not_checked",
+      "cargo_role": "not_checked",
+      "position_method": "osm_node",
+      "source_tags": {
+        "esr:user": "no",
+        "name": "Юный",
+        "operator": "ОАО «РЖД»",
+        "operator:branch": "Октябрьская железная дорога",
+        "public_transport": "station",
+        "railway": "station",
+        "train": "yes"
+      },
+      "cargo_status": "unknown",
+      "cargo_evidence": ""
+    },
+    {
+      "id": "node/1377619868",
+      "object_type": "rail_facility",
+      "node_kind": "station",
+      "name": "Шушары",
+      "status": "candidate",
+      "longitude": 30.3884693,
+      "latitude": 59.8057985,
+      "connection_status": "not_checked",
+      "cargo_role": "not_checked",
+      "position_method": "osm_node",
+      "source_tags": {
+        "esr:user": "033004",
+        "name": "Шушары",
+        "operator": "ОАО «РЖД»",
+        "operator:branch": "Октябрьская железная дорога",
+        "public_transport": "station",
+        "railway": "station",
+        "train": "yes",
+        "uic_ref": "2005166",
+        "wikidata": "Q4528146",
+        "wikipedia": "ru:Шушары (железнодорожная станция)"
+      },
+      "cargo_status": "unknown",
+      "cargo_evidence": ""
+    },
+    {
+      "id": "node/4709806344",
+      "object_type": "rail_facility",
+      "node_kind": "station",
+      "name": "Шушары",
+      "status": "excluded",
+      "longitude": 30.4328244,
+      "latitude": 59.8200697,
+      "connection_status": "not_checked",
+      "cargo_role": "not_checked",
+      "position_method": "osm_node",
+      "source_tags": {
+        "colour": "purple",
+        "depth": "0",
+        "int_name": "Shushary",
+        "name": "Шушары",
+        "name:en": "Shushary",
+        "name:ru": "Шушары",
+        "network": "Петербургский метрополитен",
+        "operator": "ГУП «Петербургский метрополитен»",
+        "public_transport": "station",
+        "railway": "station",
+        "station": "subway",
+        "subway": "yes",
+        "wheelchair": "yes",
+        "wikidata": "Q4528147",
+        "wikipedia": "ru:Шушары (станция метро)"
+      },
+      "cargo_status": "unknown",
+      "cargo_evidence": ""
+    }
+  ],
+  "station_anchors": {},
+  "nearest_stations": [],
+  "diagnostics": {
+    "selected_osm_way_count": 53,
+    "full_way_node_count": 600,
+    "full_way_edge_count": 623,
+    "original_nodes_inside_bbox": 328,
+    "original_nodes_outside_bbox": 272,
+    "clipped_node_count": 361,
+    "clipped_physical_segment_count": 365,
+    "boundary_node_count": 33,
+    "total_rail_length_km": 25.75007106308387,
+    "switch_count": 36,
+    "station_candidate_record_count": 2,
+    "geometric_component_sizes": [
+      321,
+      27,
+      8,
+      5
+    ],
+    "simplified_node_count": 86,
+    "simplified_physical_segment_count": 90,
+    "simplification_length_error_m": 0.0,
+    "simplification_max_distance_error_m": 2.7284841053187847e-12
+  },
+  "research_status": [
+    {
+      "Проверка": "Основные теги и лишние ограничения",
+      "Данные": "OSM + контрольные записи",
+      "Состояние": "выполнено"
+    },
+    {
+      "Проверка": "Обрезка и геометрическое сжатие",
+      "Данные": "OSM",
+      "Состояние": "выполнено"
+    },
+    {
+      "Проверка": "Глухое пересечение",
+      "Данные": "контрольный граф",
+      "Состояние": "пример выполнен; общий OSM-обработчик не готов"
+    },
+    {
+      "Проверка": "Направления",
+      "Данные": "контрольные записи + аудит OSM",
+      "Состояние": "правила проверены; в OSM направление не заполнено"
+    },
+    {
+      "Проверка": "Ближайшая станция",
+      "Данные": "контрольный граф",
+      "Состояние": "в этом BBOX не заданы; реальный эксперимент — во втором ноутбуке"
+    },
+    {
+      "Проверка": "Буфер 2/5 км",
+      "Данные": "контрольный граф",
+      "Состояние": "здесь контрольный пример; реальное сравнение — во втором ноутбуке"
+    }
+  ]
+}

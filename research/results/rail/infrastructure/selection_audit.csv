@@ -1,0 +1,149 @@
+osm_id,railway,decision,reason
+78401296,platform,excluded,Другой тип railway
+78401301,platform,excluded,Другой тип railway
+78629597,rail,selected,railway=rail
+78629602,rail,selected,railway=rail
+78629609,rail,selected,railway=rail
+78629620,rail,selected,railway=rail
+78629629,rail,selected,railway=rail
+78629632,rail,selected,railway=rail
+78629648,rail,selected,railway=rail
+78629652,rail,selected,railway=rail
+78691558,rail,selected,railway=rail
+78691637,rail,selected,railway=rail
+120608629,rail,selected,railway=rail
+122885363,narrow_gauge,excluded,Другой тип railway
+122885364,narrow_gauge,excluded,Другой тип railway
+122885385,platform,excluded,Другой тип railway
+123587943,rail,selected,railway=rail
+124100872,rail,selected,railway=rail
+124186585,rail,selected,railway=rail
+124186588,rail,selected,railway=rail
+124186590,rail,selected,railway=rail
+124186595,rail,selected,railway=rail
+124186599,rail,selected,railway=rail
+124186602,rail,selected,railway=rail
+124186603,rail,selected,railway=rail
+124186606,rail,selected,railway=rail
+124186607,rail,selected,railway=rail
+124186610,rail,selected,railway=rail
+124186612,rail,selected,railway=rail
+124186615,rail,selected,railway=rail
+128395362,rail,selected,railway=rail
+155266847,rail,selected,railway=rail
+155275907,rail,selected,railway=rail
+163693734,rail,selected,railway=rail
+165915139,rail,selected,railway=rail
+165915141,rail,selected,railway=rail
+170295050,rail,selected,railway=rail
+170295051,rail,selected,railway=rail
+170333224,rail,selected,railway=rail
+284047011,subway,excluded,Другой тип railway
+284047012,subway,excluded,Другой тип railway
+284047013,subway,excluded,Другой тип railway
+284047014,subway,excluded,Другой тип railway
+284047015,subway,excluded,Другой тип railway
+284047016,subway,excluded,Другой тип railway
+284047017,subway,excluded,Другой тип railway
+284047018,subway,excluded,Другой тип railway
+384216481,rail,selected,railway=rail
+384216482,rail,selected,railway=rail
+384216483,rail,selected,railway=rail
+436993162,rail,selected,railway=rail
+436993163,rail,selected,railway=rail
+436993164,rail,selected,railway=rail
+436993165,rail,selected,railway=rail
+473361421,rail,selected,railway=rail
+477673930,subway,excluded,Другой тип railway
+486840269,subway,excluded,Другой тип railway
+488886376,rail,selected,railway=rail
+516323909,subway,excluded,Другой тип railway
+516323910,subway,excluded,Другой тип railway
+623060027,rail,selected,railway=rail
+623060030,rail,selected,railway=rail
+623060033,rail,selected,railway=rail
+623060035,rail,selected,railway=rail
+623077097,rail,selected,railway=rail
+623077098,rail,selected,railway=rail
+731605969,platform,excluded,Другой тип railway
+731605980,platform,excluded,Другой тип railway
+731605981,platform,excluded,Другой тип railway
+756547177,subway,excluded,Другой тип railway
+756547178,subway,excluded,Другой тип railway
+756547179,subway,excluded,Другой тип railway
+756547180,subway,excluded,Другой тип railway
+756547181,subway,excluded,Другой тип railway
+756547182,subway,excluded,Другой тип railway
+756547183,subway,excluded,Другой тип railway
+756547184,subway,excluded,Другой тип railway
+756547185,subway,excluded,Другой тип railway
+756547186,subway,excluded,Другой тип railway
+756547187,subway,excluded,Другой тип railway
+756547188,subway,excluded,Другой тип railway
+756547192,subway,excluded,Другой тип railway
+756547197,subway,excluded,Другой тип railway
+756547209,subway,excluded,Другой тип railway
+756547216,subway,excluded,Другой тип railway
+756547220,subway,excluded,Другой тип railway
+929850460,rail,selected,railway=rail
+1086505185,subway,excluded,Другой тип railway
+1086505186,subway,excluded,Другой тип railway
+1137228699,subway,excluded,Другой тип railway
+1144411068,rail,selected,railway=rail
+1329243620,rail,selected,railway=rail
+1329243621,rail,selected,railway=rail
+1373002764,narrow_gauge,excluded,Другой тип railway
+1373002765,narrow_gauge,excluded,Другой тип railway
+1472548619,subway,excluded,Другой тип railway
+1497868746,subway,excluded,Другой тип railway
+1497868748,subway,excluded,Другой тип railway
+1497868750,subway,excluded,Другой тип railway
+1497868751,subway,excluded,Другой тип railway
+1497868752,subway,excluded,Другой тип railway
+1497868753,subway,excluded,Другой тип railway
+1497868754,subway,excluded,Другой тип railway
+1497868755,subway,excluded,Другой тип railway
+1497868756,subway,excluded,Другой тип railway
+1497868757,subway,excluded,Другой тип railway
+1497868758,subway,excluded,Другой тип railway
+1497868759,subway,excluded,Другой тип railway
+1497868761,subway,excluded,Другой тип railway
+1497868762,subway,excluded,Другой тип railway
+1497868763,subway,excluded,Другой тип railway
+1497868764,subway,excluded,Другой тип railway
+1497868766,subway,excluded,Другой тип railway
+1497868767,subway,excluded,Другой тип railway
+1498135937,subway,excluded,Другой тип railway
+1498135938,subway,excluded,Другой тип railway
+1498135939,subway,excluded,Другой тип railway
+1498135940,subway,excluded,Другой тип railway
+1498135942,subway,excluded,Другой тип railway
+1498344874,subway,excluded,Другой тип railway
+1498344876,subway,excluded,Другой тип railway
+1498344877,subway,excluded,Другой тип railway
+1498344878,subway,excluded,Другой тип railway
+1498344879,subway,excluded,Другой тип railway
+1498344880,subway,excluded,Другой тип railway
+1498344882,subway,excluded,Другой тип railway
+1498344892,subway,excluded,Другой тип railway
+1498429007,subway,excluded,Другой тип railway
+1498429008,subway,excluded,Другой тип railway
+1498429009,subway,excluded,Другой тип railway
+1498429010,subway,excluded,Другой тип railway
+1498429011,subway,excluded,Другой тип railway
+1498429012,subway,excluded,Другой тип railway
+1498894228,subway,excluded,Другой тип railway
+1498894229,subway,excluded,Другой тип railway
+1498894230,subway,excluded,Другой тип railway
+1498894231,subway,excluded,Другой тип railway
+1498894233,subway,excluded,Другой тип railway
+1498894234,subway,excluded,Другой тип railway
+1498894239,subway,excluded,Другой тип railway
+1498894240,subway,excluded,Другой тип railway
+1498894243,monorail,excluded,Другой тип railway
+1498894244,monorail,excluded,Другой тип railway
+1498894256,subway,excluded,Другой тип railway
+1498894257,subway,excluded,Другой тип railway
+1499237212,subway,excluded,Другой тип railway
+1499237213,subway,excluded,Другой тип railway
+1499237215,subway,excluded,Другой тип railway
