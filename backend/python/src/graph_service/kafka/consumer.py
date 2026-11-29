@@ -17,23 +17,35 @@ class CommandConsumer:
         self,
         transport: KafkaTransportInterface,
         topic: Optional[str] = None,
+        offset_tracker: Optional[Any] = None,
     ):
         self.transport = transport
         self.topic = topic or config.kafka.commands_topic
+        self.offset_tracker = offset_tracker
         self.running = False
 
-    async def start(self, handler: Callable[..., Awaitable[None]]) -> None:
+    async def start(
+        self,
+        handler: Callable[..., Awaitable[None]],
+        offset_tracker: Optional[Any] = None,
+    ) -> None:
         """
         Запускает цикл прослушивания входящих команд.
         - Изолирует парсинг JSON внутри итерации сообщения (Issue 3).
         - При получении невалидного JSON коммитит оффсет битого сообщения и продолжает работу.
-        - Передает message_context в обработчик для последующего Manual Commit (Issue 1).
+        - Регистрирует оффсет в PartitionOffsetTracker для предотвращения перескакивания (Issue 1).
+        - Передает message_context в обработчик для последующего Manual Commit.
         """
         self.running = True
+        tracker = offset_tracker or self.offset_tracker
         try:
             async for key, raw_val, ctx in self.transport.consume(self.topic):
                 if not self.running:
                     break
+
+                # Регистрируем входящий оффсет как pending в трекере монотонности
+                if tracker is not None and ctx is not None:
+                    await tracker.register_pending(ctx)
 
                 # 1. Безопасный парсинг входящих данных (защита от Poison Pill)
                 try:
@@ -52,7 +64,12 @@ class CommandConsumer:
                         f"[-] [Poison Pill] Ошибка разбора входящего сообщения Kafka: {parse_err}. "
                         f"Пропускаем битое сообщение и подтверждаем его оффсет."
                     )
-                    await self.transport.commit(ctx)
+                    if tracker is not None:
+                        committable = await tracker.mark_completed(ctx)
+                        if committable is not None:
+                            await self.transport.commit(committable)
+                    else:
+                        await self.transport.commit(ctx)
                     continue
 
                 # 2. Передача команды в обработчик
