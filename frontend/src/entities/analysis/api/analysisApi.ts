@@ -10,5 +10,8 @@ export function cancelAnalysis(jobId: string, signal: AbortSignal): Promise<Anal
 }
 
 export function getAnalysisResult(jobId: string, signal?: AbortSignal): Promise<AnalysisResult> {
-  return request('/analysis/result', { signal, params: { job_id: jobId } });
+  return request('/analysis/result', {
+    signal,
+    params: { job_id: jobId, is_road: true, is_rail: true },
+  });
 }

@@ -1,5 +1,5 @@
 import type { GraphNode, Metric } from '../model/types';
-import { METRIC_LABELS } from './metricLabels';
+import { getMetricLabel } from './metricLabels';
 
 const warehouseMetrics = ['nearest_warehouse_distance_m', 'nearby_warehouse_count'];
 const intersectionMetrics = ['pagerank', 'betweenness_centrality', 'route_fraction'];
@@ -9,30 +9,15 @@ export function getNodeMetricRows(node: GraphNode, metrics: readonly Metric[]) {
     metrics.filter((metric) => metric.node_id === node.id).map(({ name, value }) => [name, value])
   );
   const kind = node.attributes?.object_type;
-  if (kind === 'rail_node') {
-    const degree = node.attributes?.physical_degree;
-    const centrality = values.get('betweenness_centrality');
-    return [
-      ...(degree === undefined
-        ? []
-        : [{ id: 'physical_degree', label: 'Степень вершины', value: degree }]),
-      ...(centrality === undefined
-        ? []
-        : [
-            {
-              id: 'betweenness_centrality',
-              label: METRIC_LABELS.betweenness_centrality,
-              value: centrality,
-            },
-          ]),
-    ];
-  }
-  const names =
+  const knownNames =
     kind === 'warehouse' ? warehouseMetrics : kind === 'intersection' ? intersectionMetrics : [];
+  const degree = node.attributes?.physical_degree;
+  if (degree !== undefined && !values.has('physical_degree')) values.set('physical_degree', degree);
+  const names = new Set([...knownNames, ...values.keys()]);
 
-  return names.map((id) => ({
+  return Array.from(names, (id) => ({
     id,
-    label: METRIC_LABELS[id] ?? id,
+    label: getMetricLabel(id),
     value: values.get(id) ?? null,
   }));
 }

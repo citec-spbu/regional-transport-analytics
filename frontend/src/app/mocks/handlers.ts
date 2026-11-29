@@ -2,7 +2,11 @@ import { http, HttpResponse, delay } from 'msw';
 import {
   GRAPH_TRANSPORT_MODES,
   getNodeTransport,
+  type AnalysisResult,
   type AnalysisStatus,
+  type AnalysisTransport,
+  type AnalysisWorkingStatus,
+  type AnalysisWorkResult,
   type Graph,
   type Metric,
 } from '@/entities/analysis';
@@ -19,17 +23,22 @@ interface MapPoint {
 interface AnalysisBody {
   region_id: string;
   area: { first_point: MapPoint; second_point: MapPoint };
-  transports: string[];
+  transports: AnalysisTransport[];
 }
 
 interface MockJob {
   scenario: string;
   resultAttempts?: number;
+  heartbeatOutageStartedAt?: number;
+  cancelRequestFailed?: boolean;
+  completedDuringCancel?: boolean;
   params: string;
-  transports: string[];
+  transports: AnalysisTransport[];
   createdAt: number;
   lastSeenAt: number;
   canceled: boolean;
+  cancellationRequestedAt?: number;
+  heartbeatTimedOut?: boolean;
   graph: Graph;
 }
 
@@ -68,7 +77,11 @@ const STORAGE_KEY = 'mock-analysis-jobs';
 const QUEUE_MS = 1000;
 const GRAPH_MS = 3000;
 const METRICS_MS = 25000;
+const RAIL_DELAY_MS = 5000;
 const HEARTBEAT_TIMEOUT_MS = 10000;
+const HEARTBEAT_RESPONSE_OUTAGE_MS = 12_500;
+const CANCEL_CONFIRMATION_MS = 5000;
+const RETRY_FAILURE_COUNT = 3;
 const NODES_COUNT = 15;
 
 const loadJobs = (): Record<string, MockJob> =>
@@ -146,64 +159,104 @@ function buildGraph({ area, transports }: AnalysisBody): Graph {
   return graph;
 }
 
-function metricsOf(graph: Graph): Metric[] {
-  const roadNodes = graph.nodes.filter((node) => getNodeTransport(node) === 'road');
-  const switches = graph.nodes.filter((node) => node.attributes?.node_kind === 'switch');
-  const metrics: Metric[] = switches.map(({ id }, index) => ({
-    node_id: id,
-    name: 'betweenness_centrality',
-    value: (index + 1) / (switches.length + 1),
-  }));
-  if (roadNodes.length) {
-    const edgeCount = graph.edges.filter(
-      (edge) => edge.attributes?.transport_mode !== 'rail'
-    ).length;
-    metrics.push(
-      ...roadNodes.map((node, index) => ({ node_id: node.id, name: 'degree', value: index % 4 })),
-      { name: 'vertex_count', value: roadNodes.length },
-      { name: 'edge_count', value: edgeCount },
-      { name: 'degree', value: (2 * edgeCount) / roadNodes.length }
-    );
+function metricsOf(graph: Graph, transport: string): Metric[] {
+  if (transport === 'rail') {
+    const switches = graph.nodes.filter((node) => node.attributes?.node_kind === 'switch');
+    const stations = graph.nodes.filter((node) => node.attributes?.object_type === 'rail_facility');
+    return [
+      { name: 'station_count', value: stations.length },
+      { name: 'switch_count', value: switches.length },
+      ...switches.map(({ id }, index) => ({
+        node_id: id,
+        name: 'betweenness_centrality',
+        value: (index + 1) / (switches.length + 1),
+      })),
+    ];
   }
-  return metrics;
+
+  const warehouses = graph.nodes.filter((node) => node.attributes?.object_type === 'warehouse');
+  const intersections = graph.nodes.filter(
+    (node) => node.attributes?.object_type === 'intersection'
+  );
+  const roadSegments = new Set(graph.edges.flatMap((edge) => edge.segment_id ?? []));
+  const rank = 1 / graph.nodes.length;
+  return [
+    ...graph.nodes.map((node) => ({ node_id: node.id, name: 'pagerank', value: rank })),
+    { name: 'warehouse_count', value: warehouses.length },
+    { name: 'intersection_count', value: intersections.length },
+    { name: 'road_segment_count', value: roadSegments.size },
+  ];
 }
 
-function statusOf(jobId: string, job: MockJob): AnalysisStatus {
-  if (job.scenario === 'graph-failed') {
+function transportDelay(transport: string): number {
+  return transport === 'rail' ? RAIL_DELAY_MS : 0;
+}
+
+function statusOf(jobId: string, job: MockJob, now = Date.now()): AnalysisStatus {
+  const elapsed = now - job.createdAt;
+  const cancelAt =
+    job.cancellationRequestedAt ??
+    (job.scenario === 'canceled' && elapsed >= METRICS_MS ? job.createdAt + METRICS_MS : undefined);
+  const workElapsed = cancelAt === undefined ? elapsed : cancelAt - job.createdAt;
+  const graphFailed = job.scenario === 'graph-failed';
+  const working_statuses = job.transports.map((transport_type): AnalysisWorkingStatus => {
+    const duration = workElapsed - transportDelay(transport_type);
+    const graph_available = !graphFailed && (!!job.completedDuringCancel || duration >= GRAPH_MS);
+    const metricsFinished = !!job.completedDuringCancel || duration >= METRICS_MS;
+    const metricsFailed = job.scenario === 'failed' && metricsFinished;
     return {
-      job_id: jobId,
-      status: 'failed',
-      graph_available: false,
-      metrics_available: false,
-      error: {
-        code: 'graph_build_failed',
-        message: 'Не удалось построить граф для выбранных видов транспорта.',
-      },
+      transport_type,
+      graph_available,
+      metrics_available:
+        graph_available &&
+        metricsFinished &&
+        !metricsFailed &&
+        job.scenario !== 'canceled' &&
+        !job.canceled,
+      error: graphFailed
+        ? { code: 'graph_build_failed', message: 'Не удалось построить граф.' }
+        : metricsFailed
+          ? { code: 'metrics_calculation_failed', message: 'Не удалось рассчитать метрики.' }
+          : undefined,
     };
-  }
+  });
+  const base = { job_id: jobId, working_statuses };
 
-  const elapsed = Date.now() - job.createdAt;
-  const graphReady = elapsed >= GRAPH_MS;
-  const base = { job_id: jobId, graph_available: graphReady, metrics_available: false };
-
-  if (job.scenario === 'canceled' && elapsed >= METRICS_MS)
-    return { ...base, status: elapsed < METRICS_MS + 5000 ? 'cancel_requested' : 'canceled' };
-  if (job.canceled) return { ...base, status: 'canceled' };
-  if (elapsed < METRICS_MS) return { ...base, status: elapsed < QUEUE_MS ? 'queued' : 'running' };
-  if (job.scenario === 'failed') {
+  if (graphFailed) return { ...base, status: 'failed' };
+  if (cancelAt !== undefined) {
     return {
       ...base,
-      status: 'failed',
-      error: { code: 'metrics_calculation_failed', message: 'Не удалось рассчитать метрики.' },
+      status: now - cancelAt >= CANCEL_CONFIRMATION_MS ? 'canceled' : 'cancel_requested',
     };
   }
-  return { ...base, status: 'completed', metrics_available: true };
+  if (job.canceled) return { ...base, status: 'canceled' };
+  if (
+    job.completedDuringCancel ||
+    job.transports.every((mode) => elapsed >= METRICS_MS + transportDelay(mode))
+  ) {
+    return { ...base, status: 'completed' };
+  }
+  return { ...base, status: elapsed < QUEUE_MS ? 'queued' : 'running' };
 }
 
 function findJob(request: Request) {
-  const jobId = new URL(request.url).searchParams.get('job_id') ?? '';
+  const { searchParams } = new URL(request.url);
+  const jobId = searchParams.get('job_id') ?? '';
   const jobs = loadJobs();
-  return { jobId, jobs, job: jobs[jobId] };
+  const job = jobs[jobId];
+  const now = Date.now();
+  if (job) {
+    const deadline = job.lastSeenAt + HEARTBEAT_TIMEOUT_MS;
+    if (now > deadline) {
+      const { status } = statusOf(jobId, job, deadline);
+      if (status === 'queued' || status === 'running') {
+        job.cancellationRequestedAt = deadline;
+        job.heartbeatTimedOut = true;
+        saveJobs(jobs);
+      }
+    }
+  }
+  return { jobId, jobs, job, now, searchParams };
 }
 
 export const handlers = [
@@ -219,7 +272,7 @@ export const handlers = [
 
   http.post(`${API_URL}/analysis`, async ({ request }) => {
     const jobId = new URL(request.url).searchParams.get('job_id');
-    if (!jobId) return error(400, 'bad_request', 'Не передан job_id.');
+    if (!jobId) return error(400, 'missing_job_id', 'Не передан job_id.');
 
     const body = (await request.json()) as AnalysisBody;
     const { first_point, second_point } = body.area;
@@ -245,7 +298,8 @@ export const handlers = [
     if (existing && existing.params !== params) {
       return error(409, 'job_parameters_conflict', 'Этот job_id уже используется.');
     }
-    if (existing) return HttpResponse.json(statusOf(jobId, existing));
+    if (existing)
+      return HttpResponse.json({ job_id: jobId, status: statusOf(jobId, existing).status });
 
     const now = Date.now();
     jobs[jobId] = {
@@ -262,48 +316,123 @@ export const handlers = [
   }),
 
   http.post(`${API_URL}/analysis/heartbeat`, async ({ request }) => {
-    const { jobId, jobs, job } = findJob(request);
+    const { jobId, jobs, job, now } = findJob(request);
+    if (!jobId) return error(400, 'missing_job_id', 'Не передан job_id.');
     if (!job) return error(404, 'job_not_found', 'Задача не найдена.');
 
-    const now = Date.now();
-    if (now - job.lastSeenAt > HEARTBEAT_TIMEOUT_MS && now - job.createdAt < METRICS_MS) {
-      job.canceled = true;
-    }
-    job.lastSeenAt = now;
+    const outageStartedAt = job.heartbeatOutageStartedAt ?? now;
+    const dropResponse =
+      job.scenario === 'heartbeat-network-error' &&
+      now - outageStartedAt < HEARTBEAT_RESPONSE_OUTAGE_MS;
+    if (dropResponse) job.heartbeatOutageStartedAt = outageStartedAt;
+    if (!job.heartbeatTimedOut) job.lastSeenAt = now;
     saveJobs(jobs);
-    const snapshot = statusOf(jobId, job);
+    if (dropResponse) return HttpResponse.error();
+
+    const snapshot = statusOf(jobId, job, now);
+    if (job.heartbeatTimedOut) {
+      snapshot.error = {
+        code: 'heartbeat_timeout_exceeded',
+        message: 'Heartbeat не поступал более 10 секунд. Срок подтверждения активности истёк.',
+      };
+    }
     if (job.scenario === 'slow-heartbeat') await delay(12000);
     return HttpResponse.json(snapshot);
   }),
 
-  http.get(`${API_URL}/analysis/result`, async ({ request }) => {
-    const { jobId, job, jobs } = findJob(request);
+  http.post(`${API_URL}/analysis/cancel`, ({ request }) => {
+    const { jobId, job, jobs, now } = findJob(request);
+    if (!jobId) return error(400, 'missing_job_id', 'Не передан job_id.');
     if (!job) return error(404, 'job_not_found', 'Задача не найдена.');
 
-    const status = statusOf(jobId, job);
-    if (
-      job.scenario === 'retry-final-result' &&
-      status.status === 'completed' &&
-      !job.resultAttempts
-    ) {
-      job.resultAttempts = 1;
-      saveJobs(jobs);
-      return error(500, 'temporary_error', 'Retry result');
+    const snapshot = statusOf(jobId, job, now);
+    if (snapshot.status === 'completed' || snapshot.status === 'failed') {
+      return error(409, 'job_already_finished', 'Задача уже завершена.');
     }
-    if (job.scenario === 'slow-result') await delay(12000);
-    return HttpResponse.json({
+    if (snapshot.status === 'canceled') return HttpResponse.json(snapshot);
+    if (snapshot.status === 'cancel_requested') return HttpResponse.json(snapshot, { status: 202 });
+
+    if (job.scenario === 'cancel-race') {
+      job.completedDuringCancel = true;
+      saveJobs(jobs);
+      return error(409, 'job_already_finished', 'Задача уже завершена.');
+    }
+    if (job.scenario === 'cancel-network-error' && !job.cancelRequestFailed) {
+      job.cancelRequestFailed = true;
+      saveJobs(jobs);
+      return HttpResponse.error();
+    }
+
+    job.cancellationRequestedAt = now;
+    saveJobs(jobs);
+    return HttpResponse.json(statusOf(jobId, job, now), { status: 202 });
+  }),
+
+  http.get(`${API_URL}/analysis/result`, async ({ request }) => {
+    const { jobId, job, jobs, now, searchParams } = findJob(request);
+    if (!jobId) return error(400, 'missing_job_id', 'Не передан job_id.');
+    for (const field of ['is_road', 'is_rail']) {
+      const value = searchParams.get(field);
+      if (value !== null && value !== 'true' && value !== 'false') {
+        return HttpResponse.json(
+          { code: 'invalid_boolean', field, message: 'Ожидается true или false' },
+          { status: 400 }
+        );
+      }
+    }
+    if (!job) return error(404, 'job_not_found', 'Задача не найдена.');
+
+    const status = statusOf(jobId, job, now);
+    const failuresBeforeRecovery =
+      job.scenario === 'result-unavailable'
+        ? RETRY_FAILURE_COUNT
+        : job.scenario === 'retry-final-result'
+          ? 1
+          : 0;
+    if (status.status === 'completed' && (job.resultAttempts ?? 0) < failuresBeforeRecovery) {
+      job.resultAttempts = (job.resultAttempts ?? 0) + 1;
+      saveJobs(jobs);
+      return error(
+        job.scenario === 'result-unavailable' ? 503 : 500,
+        'temporary_error',
+        'Результат временно недоступен.'
+      );
+    }
+    const works =
+      status.working_statuses?.map((work): AnalysisWorkResult => {
+        const mode = work.transport_type;
+        const include =
+          (mode === 'road' && searchParams.get('is_road') === 'true') ||
+          (mode === 'rail' && searchParams.get('is_rail') === 'true');
+        const graph =
+          include && job.scenario !== 'empty-graph'
+            ? {
+                nodes: job.graph.nodes.filter((node) => getNodeTransport(node) === mode),
+                edges: job.graph.edges.filter(
+                  (edge) => (edge.attributes?.transport_mode ?? 'road') === mode
+                ),
+              }
+            : { nodes: [], edges: [] };
+        return {
+          transport_type: work.transport_type,
+          graph: include && work.graph_available ? graph : null,
+          metrics:
+            include &&
+            work.metrics_available &&
+            job.scenario !== 'empty-metrics' &&
+            graph.nodes.length
+              ? metricsOf(graph, mode)
+              : [],
+        };
+      }) ?? [];
+    const single = works.length === 1 ? works[0] : undefined;
+    const result: AnalysisResult = {
       ...status,
-      graph: status.graph_available
-        ? job.scenario === 'empty-graph'
-          ? { nodes: [], edges: [] }
-          : job.graph
-        : null,
-      metrics:
-        status.metrics_available &&
-        job.scenario !== 'empty-metrics' &&
-        job.scenario !== 'empty-graph'
-          ? metricsOf(job.graph)
-          : [],
-    });
+      graph: single?.graph ?? null,
+      metrics: single?.metrics ?? [],
+      work_results: works.length > 1 ? works : undefined,
+    };
+    if (job.scenario === 'slow-result') await delay(12000);
+    return HttpResponse.json(result);
   }),
 ];

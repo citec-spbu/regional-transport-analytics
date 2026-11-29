@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/shared/api';
 import { isRetryableAnalysisRequest } from '../lib/analysisErrorMessage';
 import { cancelAnalysis, getAnalysisResult, sendHeartbeat } from '../api/analysisApi';
-import { isFinalState, type AnalysisResult, type AnalysisStatus, type JobState } from './types';
+import {
+  GRAPH_TRANSPORT_MODES,
+  isFinalState,
+  type AnalysisResult,
+  type AnalysisStatus,
+  type JobState,
+} from './types';
 
 const HEARTBEAT_INTERVAL_MS = 5000;
 const RESULT_RETRY_DELAY_MS = 5000;
@@ -23,8 +29,18 @@ function canCancelStatus(status: JobState | undefined): boolean {
   return status === 'queued' || status === 'running';
 }
 
-function resultKey({ status, graph_available, metrics_available }: AnalysisStatus): string {
-  return [status, graph_available, metrics_available].join(':');
+function resultKey({ status, working_statuses = [] }: AnalysisStatus): string {
+  const works = working_statuses.map(
+    ({ transport_type, graph_available, metrics_available, error }) =>
+      JSON.stringify([
+        transport_type,
+        graph_available,
+        metrics_available,
+        error?.code,
+        error?.message,
+      ])
+  );
+  return JSON.stringify([status, works.sort()]);
 }
 
 export function useAnalysisJob(jobId: string) {
@@ -40,7 +56,7 @@ export function useAnalysisJob(jobId: string) {
   useEffect(() => {
     const heartbeatController = new AbortController();
     const jobController = new AbortController();
-    let currentStatus: JobState | undefined;
+    let currentStatus: AnalysisStatus | undefined;
     let cancelInFlight = false;
     let finishedBeforeCancel = false;
     let sentHeartbeats = 0;
@@ -64,19 +80,38 @@ export function useAnalysisJob(jobId: string) {
 
     function acceptStatus(data: AnalysisStatus) {
       const final = isFinalState(data.status);
+      const previous = currentStatus?.status;
       if (
-        (currentStatus && isFinalState(currentStatus) && currentStatus !== data.status) ||
-        (currentStatus === 'cancel_requested' && canCancelStatus(data.status)) ||
+        (previous && isFinalState(previous) && previous !== data.status) ||
+        (previous === 'running' && data.status === 'queued') ||
+        (previous === 'cancel_requested' &&
+          data.status !== 'cancel_requested' &&
+          data.status !== 'canceled') ||
         (finishedBeforeCancel && !final)
       ) {
-        return false;
+        return;
       }
 
-      currentStatus = data.status;
-      setStatus(data);
+      const works = data.working_statuses ?? currentStatus?.working_statuses;
+      const lostProgress = currentStatus?.working_statuses?.some((work) => {
+        const next = works?.find(({ transport_type }) => transport_type === work.transport_type);
+        return (
+          (work.graph_available && !next?.graph_available) ||
+          (work.metrics_available && !next?.metrics_available) ||
+          (work.error && !next?.error)
+        );
+      });
+      if (lostProgress) return;
+
+      currentStatus = {
+        ...data,
+        working_statuses: works,
+        error: data.error ?? currentStatus?.error,
+      };
+      setStatus(currentStatus);
       if (data.status === 'cancel_requested' || final) setCancellation(IDLE_CANCELLATION);
       if (final) stopHeartbeat();
-      return true;
+      return currentStatus;
     }
 
     async function loadResult() {
@@ -92,17 +127,26 @@ export function useAnalysisJob(jobId: string) {
         const data = await getAnalysisResult(jobId, jobController.signal);
         if (jobController.signal.aborted) return;
 
-        setResult(data);
         const receivedResult = resultKey(data);
-        if (isFinalState(data.status) && acceptStatus(data)) {
-          setHeartbeatFailure(null);
-          wantedResult = receivedResult;
+        const final = isFinalState(data.status);
+        if (
+          requestedResult !== wantedResult &&
+          receivedResult !== wantedResult &&
+          !(final && currentStatus && !isFinalState(currentStatus.status))
+        ) {
+          return;
         }
-        fetchedResult = receivedResult === wantedResult ? receivedResult : requestedResult;
-        if (fetchedResult === wantedResult) {
-          setResultFailure(null);
-          setIsLoadingResult(false);
+        const accepted = acceptStatus(data);
+        if (!accepted) {
+          if (requestedResult !== wantedResult) return;
+          throw new Error('Получен устаревший результат анализа.');
         }
+
+        setResult({ ...data, ...accepted });
+        if (final) setHeartbeatFailure(null);
+        fetchedResult = wantedResult = resultKey(accepted);
+        setResultFailure(null);
+        setIsLoadingResult(false);
       } catch (error) {
         if (jobController.signal.aborted || requestedResult !== wantedResult) return;
 
@@ -134,11 +178,16 @@ export function useAnalysisJob(jobId: string) {
     }
 
     function receiveStatus(data: AnalysisStatus) {
-      if (
-        acceptStatus(data) &&
-        (data.graph_available || data.metrics_available || isFinalState(data.status))
-      ) {
-        requestResult(data);
+      const accepted = acceptStatus(data);
+      if (!accepted) return;
+
+      const hasResult = accepted.working_statuses?.some(
+        ({ transport_type, graph_available, metrics_available }) =>
+          GRAPH_TRANSPORT_MODES.some((mode) => mode === transport_type) &&
+          (graph_available || metrics_available)
+      );
+      if (hasResult || isFinalState(accepted.status)) {
+        requestResult(accepted);
       }
     }
 
@@ -168,7 +217,7 @@ export function useAnalysisJob(jobId: string) {
     }
 
     async function cancel() {
-      if (!canCancelStatus(currentStatus) || cancelInFlight || finishedBeforeCancel) return;
+      if (!canCancelStatus(currentStatus?.status) || cancelInFlight || finishedBeforeCancel) return;
 
       cancelInFlight = true;
       setCancellation({ type: 'sending' });
@@ -181,7 +230,7 @@ export function useAnalysisJob(jobId: string) {
         heartbeatFailures = 0;
         receiveStatus(data);
       } catch (error) {
-        if (jobController.signal.aborted || !canCancelStatus(currentStatus)) return;
+        if (jobController.signal.aborted || !canCancelStatus(currentStatus?.status)) return;
 
         if (
           error instanceof ApiError &&

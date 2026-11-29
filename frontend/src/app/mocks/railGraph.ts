@@ -4,7 +4,7 @@ import type { Position } from '@/shared/api';
 const NODES: [longitudeFraction: number, latitudeFraction: number, kind: RailNodeKind][] = [
   [0, 0.53, 'boundary'],
   [0.23, 0.53, 'switch'],
-  [0.5, 0.58, 'junction'],
+  [0.5, 0.58, 'station'],
   [0.75, 0.48, 'switch'],
   [1, 0.48, 'boundary'],
   [0.3, 0.76, 'endpoint'],
@@ -31,8 +31,9 @@ export function buildRailGraph(first: Position, second: Position): Graph {
     ],
     attributes: {
       transport_mode: 'rail',
-      object_type: 'rail_node',
+      object_type: kind === 'station' ? 'rail_facility' : 'rail_node',
       node_kind: kind,
+      name: kind === 'station' ? 'Станция' : undefined,
       physical_degree: SEGMENTS.filter(([source, target]) => source === index || target === index)
         .length,
     },

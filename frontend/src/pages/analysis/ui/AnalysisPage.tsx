@@ -3,11 +3,10 @@ import type { LatLngTuple, Map as LeafletMap } from 'leaflet';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AppSidebar } from '@/widgets/app-layout';
 import { MapView } from '@/widgets/map-view';
-import { GRAPH_TRANSPORT_MODES, analysisRequestErrorMessage } from '@/entities/analysis';
+import { analysisRequestErrorMessage } from '@/entities/analysis';
 import { useRunAnalysis } from '@/features/run-analysis';
 import { SelectArea } from '@/features/select-area';
 import { Button, Message, Spinner } from '@/shared/ui';
-import { API_MOCKS_ENABLED } from '@/shared/config';
 import type { BBox } from '@/entities/area';
 import { RegionBoundary, useRegion } from '@/entities/region';
 import {
@@ -17,8 +16,6 @@ import {
   type TransportMode,
 } from '@/entities/transport-mode';
 import styles from './AnalysisPage.module.css';
-
-const TRANSPORT_OPTIONS = API_MOCKS_ENABLED ? GRAPH_TRANSPORT_MODES : TRANSPORT_MODES;
 
 export function AnalysisPage() {
   const navigate = useNavigate();
@@ -114,7 +111,7 @@ export function AnalysisPage() {
 
       <div className={styles.transports}>
         <h3 className={styles.title}>Виды транспорта:</h3>
-        {TRANSPORT_OPTIONS.map((mode) => (
+        {TRANSPORT_MODES.map((mode) => (
           <label key={mode} className={styles.transport}>
             <input
               type="checkbox"

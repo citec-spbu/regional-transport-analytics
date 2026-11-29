@@ -3,7 +3,10 @@ import { GRAPH_TRANSPORT_MODES, type Graph, type GraphEdge, type GraphNode } fro
 export function getNodeTransport(node: GraphNode) {
   return (
     node.attributes?.transport_mode ??
-    (node.attributes?.object_type === 'rail_node' ? 'rail' : 'road')
+    (node.attributes?.object_type === 'rail_node' ||
+    node.attributes?.object_type === 'rail_facility'
+      ? 'rail'
+      : 'road')
   );
 }
 

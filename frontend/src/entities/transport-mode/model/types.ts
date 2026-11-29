@@ -1,4 +1,4 @@
-export const TRANSPORT_MODES = ['road', 'rail', 'sea'] as const;
+export const TRANSPORT_MODES = ['road', 'rail'] as const;
 
 export type TransportMode = (typeof TRANSPORT_MODES)[number];
 
