@@ -10,11 +10,17 @@ export interface AnalysisFailure {
   message: string;
 }
 
+export interface AnalysisWorkingStatus {
+  transport_type: AnalysisTransport;
+  graph_available: boolean;
+  metrics_available: boolean;
+  error?: AnalysisFailure;
+}
+
 export interface AnalysisStatus {
   job_id: string;
   status: JobState;
-  graph_available: boolean;
-  metrics_available: boolean;
+  working_statuses?: AnalysisWorkingStatus[];
   error?: AnalysisFailure;
 }
 
@@ -22,22 +28,32 @@ type Attributes = Record<string, unknown>;
 
 export const GRAPH_TRANSPORT_MODES = ['road', 'rail'] as const;
 export type GraphTransportMode = (typeof GRAPH_TRANSPORT_MODES)[number];
-export type RailNodeKind = 'switch' | 'junction' | 'endpoint' | 'boundary';
+export type AnalysisTransport = GraphTransportMode | 'sea';
+export type RailNodeKind =
+  | 'switch'
+  | 'junction'
+  | 'endpoint'
+  | 'boundary'
+  | 'station'
+  | 'terminal'
+  | 'buffer_stop'
+  | 'crossing'
+  | 'intermediate';
 
 export interface NodeSelection {
   id: string;
-  type: 'warehouse' | 'intersection' | 'rail_node';
 }
 
 export interface GraphNode {
   id: string;
   position: Position;
   attributes?: Attributes & {
-    object_type?: NodeSelection['type'] | 'road_node';
+    object_type?: 'warehouse' | 'intersection' | 'road_node' | 'rail_node' | 'rail_facility';
     transport_mode?: GraphTransportMode;
     node_kind?: RailNodeKind;
     physical_degree?: number;
     name?: string;
+    connection_status?: string;
     is_isolated?: boolean;
     isolation_reason?: string;
   };
@@ -69,9 +85,17 @@ export interface Metric {
   value: number;
 }
 
-export interface AnalysisResult extends AnalysisStatus {
+interface AnalysisPayload {
   graph: Graph | null;
   metrics: Metric[];
+}
+
+export interface AnalysisWorkResult extends AnalysisPayload {
+  transport_type: AnalysisTransport;
+}
+
+export interface AnalysisResult extends AnalysisStatus, AnalysisPayload {
+  work_results?: AnalysisWorkResult[];
 }
 
 export function isFinalState(state: JobState): boolean {
@@ -81,8 +105,11 @@ export function isFinalState(state: JobState): boolean {
 export function selectMetrics(metrics: Metric[]) {
   const globalMetrics = metrics.filter((m) => m.node_id === undefined);
   const metricsByNodeId = new Map<string, Metric[]>();
-  for (const m of metrics)
-    if (m.node_id !== undefined)
-      metricsByNodeId.set(m.node_id, [...(metricsByNodeId.get(m.node_id) ?? []), m]);
+  for (const metric of metrics) {
+    if (metric.node_id === undefined) continue;
+    const existing = metricsByNodeId.get(metric.node_id);
+    if (existing) existing.push(metric);
+    else metricsByNodeId.set(metric.node_id, [metric]);
+  }
   return { globalMetrics, metricsByNodeId };
 }

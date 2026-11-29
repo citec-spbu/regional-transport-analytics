@@ -43,6 +43,10 @@
   --marker-shape: polygon(50% 0, 100% 100%, 0 100%);
 }
 
+.symbol[data-kind='station'] {
+  --marker-fill: #fff;
+}
+
 .symbol::before,
 .symbol::after {
   position: absolute;

@@ -16,13 +16,15 @@ import {
   getNodeMetricRows,
   NodeCardOverlay,
   selectMetrics,
+  presentAnalysisResult,
   isFinalState,
-  METRIC_LABELS,
+  getMetricLabel,
   REGION_METRIC_NAMES,
   NODE_METRIC_NAMES,
   formatMetricValue,
   useAnalysisJob,
   type GraphTransportMode,
+  type AnalysisTransport,
   type JobState,
   type NodeSelection,
   NodeCard,
@@ -44,6 +46,12 @@ const STATUS_LABELS: Record<JobState, string> = {
 const LAYER_LABELS: Record<GraphTransportMode, string> = {
   road: 'Автодороги',
   rail: 'Железные дороги',
+};
+
+const WORK_LABELS: Record<AnalysisTransport, string> = {
+  road: 'Автомобильный анализ',
+  rail: 'Железнодорожный анализ',
+  sea: 'Морской анализ',
 };
 
 function readSavedViewport(
@@ -120,8 +128,16 @@ function JobResult({ jobId }: { jobId: string }) {
   const { state } = useLocation();
   const viewport = readSavedViewport(state, jobId);
   const bounds = readSavedBounds(state, jobId);
-  const { status, result, heartbeatFailure, resultFailure, retryResult, cancellation, cancel } =
-    useAnalysisJob(jobId);
+  const {
+    status,
+    result,
+    heartbeatFailure,
+    resultFailure,
+    isLoadingResult,
+    cancellation,
+    cancel,
+    retryResult,
+  } = useAnalysisJob(jobId);
 
   const requestFailure =
     [heartbeatFailure, resultFailure].find((failure) => failure && !failure.retrying) ??
@@ -139,22 +155,38 @@ function JobResult({ jobId }: { jobId: string }) {
   const [hiddenModes, setHiddenModes] = useState<GraphTransportMode[]>([]);
 
   const job = status ?? result;
-  const failureMessage =
-    job?.error && job.error.code !== 'analysis_canceled' ? analysisErrorMessage(job.error) : null;
-  const graph = result?.graph;
+  const workFailures = (job?.working_statuses ?? []).flatMap(({ transport_type, error }) =>
+    error && error.code !== 'analysis_canceled'
+      ? [{ mode: transport_type, message: analysisErrorMessage(error, transport_type) }]
+      : []
+  );
+  const timeoutMessage =
+    job?.error?.code === 'heartbeat_timeout_exceeded' ? analysisErrorMessage(job.error) : null;
+  const { graph, nodeMetrics, globalMetrics } = useMemo(
+    () => presentAnalysisResult(result),
+    [result]
+  );
+  const { metricsByNodeId } = useMemo(() => selectMetrics(nodeMetrics), [nodeMetrics]);
   const modes = useMemo(() => (graph ? getGraphTransports(graph) : []), [graph]);
   const visibleModes = modes.filter((mode) => !hiddenModes.includes(mode));
   const visibleNodes =
     graph?.nodes.filter((node) => visibleModes.includes(getNodeTransport(node))) ?? [];
-  const visibleNodeIds = new Set(visibleNodes.map(({ id }) => id));
+  const visibleNodeIds = new Set(
+    visibleNodes
+      .filter(({ attributes }) => attributes?.object_type !== 'road_node')
+      .map(({ id }) => id)
+  );
+  const availableMetrics = [
+    ...new Map(
+      nodeMetrics
+        .filter(({ node_id }) => node_id !== undefined && visibleNodeIds.has(node_id))
+        .map((entry) => [entry.name, entry])
+    ).values(),
+  ];
   const hasGraph = !!graph?.nodes.length;
   const fallbackRegionId = viewport || hasGraph ? null : regionId;
   const { region: fallbackRegion } = useRegion(fallbackRegionId);
-  const selectedNode =
-    selection &&
-    visibleNodes.find(
-      (node) => node.id === selection.id && node.attributes?.object_type === selection.type
-    );
+  const selectedNode = selection && visibleNodes.find((node) => node.id === selection.id);
   if (selection && !selectedNode) setSelection(null);
 
   const setLayerVisibility = (mode: GraphTransportMode, visible: boolean) => {
@@ -164,9 +196,6 @@ function JobResult({ jobId }: { jobId: string }) {
     if (!visible && selectedNode && getNodeTransport(selectedNode) === mode) setSelection(null);
   };
 
-  const { globalMetrics, metricsByNodeId } = selectMetrics(result?.metrics ?? []);
-  const globalValues = new Map(globalMetrics.map(({ name, value }) => [name, value]));
-  const hasRegionalMetrics = REGION_METRIC_NAMES.some((name) => globalValues.has(name));
   const [longitude, latitude] = selectedNode?.position ?? [];
   const popupPosition = useMemo<[number, number] | null>(
     () => (latitude === undefined || longitude === undefined ? null : [latitude, longitude]),
@@ -176,30 +205,21 @@ function JobResult({ jobId }: { jobId: string }) {
   const requestFailed = !!requestFailure && !requestFailure.retrying;
   const isFinal = !!job && isFinalState(job.status);
   const canceled = job?.status === 'canceled';
-  const isWaiting = !requestFailed && !graph && (!isFinal || !result);
+  const failed = job?.status === 'failed';
+  const isWaiting = !requestFailed && !hasGraph && (!isFinal || isLoadingResult);
+  const showRequestFailure = !canceled && requestFailed && !hasGraph;
   const changeArea = <Button onClick={() => navigate('/start')}>Начать новый анализ</Button>;
-  const cancelControl = job && !isFinal && (
-    <>
-      {cancellation.type === 'failed' && (
-        <p className={styles.error} role="alert">
-          Не удалось отправить запрос на отмену. Попробуйте ещё раз.
-        </p>
-      )}
-      {cancellation.type === 'already_finished' ? (
-        <p role="status">Анализ уже завершился. Получаем результат.</p>
-      ) : (
-        <Button
-          onClick={cancel}
-          disabled={cancellation.type === 'sending' || job.status === 'cancel_requested'}
-        >
-          {job.status === 'cancel_requested'
-            ? 'Отмена запрошена'
-            : cancellation.type === 'sending'
-              ? 'Отправляем запрос…'
-              : 'Отменить анализ'}
-        </Button>
-      )}
-    </>
+  const cancelControl = job && !isFinal && cancellation.type !== 'already_finished' && (
+    <Button
+      disabled={cancellation.type === 'sending' || job.status === 'cancel_requested'}
+      onClick={cancel}
+    >
+      {job.status === 'cancel_requested'
+        ? 'Отмена запрошена'
+        : cancellation.type === 'sending'
+          ? 'Отправляем запрос на отмену…'
+          : 'Отменить анализ'}
+    </Button>
   );
   const retryResultControl =
     resultFailure && !resultFailure.retrying && isRetryableAnalysisRequest(resultFailure.error) ? (
@@ -207,35 +227,54 @@ function JobResult({ jobId }: { jobId: string }) {
     ) : null;
   const waitingTitle = requestError
     ? 'Восстанавливаем соединение'
-    : job?.status === 'queued'
-      ? 'Анализ в очереди'
-      : job?.status === 'cancel_requested'
-        ? 'Ожидаем отмены анализа'
-        : job?.status === 'running'
-          ? 'Выполняется анализ'
-          : 'Получаем состояние задачи';
+    : isFinal
+      ? 'Загружаем результат анализа'
+      : job?.status === 'queued'
+        ? 'Анализ в очереди'
+        : job?.status === 'cancel_requested'
+          ? 'Ожидаем отмены анализа'
+          : job?.status === 'running'
+            ? 'Выполняется анализ'
+            : 'Получаем состояние задачи';
 
   const sidebar = notFound ? (
     <p className={styles.error}>Задача не найдена. Запустите новый анализ.</p>
   ) : (
     <>
-      <p
-        className={styles.status}
-        data-status={requestFailed ? 'failed' : job?.status}
-        role="status"
-      >
-        Статус: {requestFailed ? 'Ошибка' : job ? STATUS_LABELS[job.status] : 'подключение...'}
+      <p className={styles.status} data-status={job?.status} role="status">
+        Статус: {job ? STATUS_LABELS[job.status] : 'подключение...'}
       </p>
-      {failureMessage && <p className={styles.error}>{failureMessage}</p>}
-      {requestError && (
-        <p className={styles.warning} role="alert">
-          {analysisRequestErrorMessage(requestError)}
+      {workFailures.map(({ mode, message }) => (
+        <p className={styles.error} key={mode}>
+          {WORK_LABELS[mode]}. {message}
         </p>
+      ))}
+      {timeoutMessage && <p className={styles.error}>{timeoutMessage}</p>}
+      {graph && heartbeatFailure && (
+        <p className={styles.warning} role="alert">
+          Не удалось обновить статус. {analysisRequestErrorMessage(heartbeatFailure.error)}
+        </p>
+      )}
+      {(graph || canceled) && resultFailure && (
+        <>
+          <p className={styles.warning} role="alert">
+            Не удалось загрузить результат. {analysisRequestErrorMessage(resultFailure.error)}
+          </p>
+          {retryResultControl}
+        </>
+      )}
+      {cancellation.type === 'failed' && (
+        <p className={styles.warning} role="alert">
+          Не удалось отменить анализ. {analysisRequestErrorMessage(cancellation.error)}
+        </p>
+      )}
+      {cancellation.type === 'already_finished' && (
+        <p role="status">{analysisRequestErrorMessage(cancellation.error)}</p>
       )}
       {job?.status === 'cancel_requested' && (
         <p role="status">Отмена запрошена. Ожидаем подтверждения сервера.</p>
       )}
-      {!isWaiting && cancelControl}
+      {!isWaiting && !showRequestFailure && cancelControl}
       {job?.status === 'canceled' && hasGraph && (
         <p role="status">Анализ отменён. Доступен ранее построенный граф.</p>
       )}
@@ -258,25 +297,14 @@ function JobResult({ jobId }: { jobId: string }) {
       )}
 
       <MetricSelect
-        names={NODE_METRIC_NAMES}
-        metrics={[
-          ...new Map(
-            (result?.metrics ?? [])
-              .filter(
-                (m) =>
-                  m.node_id !== undefined &&
-                  visibleNodeIds.has(m.node_id) &&
-                  NODE_METRIC_NAMES.some((name) => name === m.name)
-              )
-              .map((m) => [m.name, m])
-          ).values(),
-        ]}
+        names={[...new Set([...NODE_METRIC_NAMES, ...availableMetrics.map(({ name }) => name)])]}
+        metrics={availableMetrics}
         value={metric}
         onChange={setMetric}
       />
-      {(!graph || modes.includes('road')) && (
-        <>
-          <h4>Показатели региона</h4>
+      {[...globalMetrics].map(([mode, values]) => (
+        <section key={mode}>
+          <h4>Показатели · {LAYER_LABELS[mode]}</h4>
           <table className={styles.metricsTable}>
             <thead>
               <tr>
@@ -285,22 +313,20 @@ function JobResult({ jobId }: { jobId: string }) {
               </tr>
             </thead>
             <tbody>
-              {REGION_METRIC_NAMES.map((name) => (
-                <tr key={name}>
-                  <th scope="row">{METRIC_LABELS[name] ?? name}</th>
-                  <td>{formatMetricValue(name, globalValues.get(name))}</td>
-                </tr>
-              ))}
+              {[...new Set([...REGION_METRIC_NAMES, ...values.keys()])]
+                .filter((name) => values.has(name))
+                .map((name) => (
+                  <tr key={name}>
+                    <th scope="row">{getMetricLabel(name)}</th>
+                    <td>{formatMetricValue(name, values.get(name))}</td>
+                  </tr>
+                ))}
             </tbody>
           </table>
-          {!hasRegionalMetrics && !isFinal && !requestFailed && (
-            <p className={styles.muted}>
-              {hasGraph
-                ? 'Ожидаем значения метрик.'
-                : 'Значения появятся после построения графа и расчёта метрик.'}
-            </p>
-          )}
-        </>
+        </section>
+      ))}
+      {hasGraph && globalMetrics.size === 0 && !isFinal && !requestFailed && (
+        <p className={styles.muted}>Ожидаем значения метрик.</p>
       )}
     </>
   );
@@ -319,7 +345,7 @@ function JobResult({ jobId }: { jobId: string }) {
               colorBy={metric || undefined}
               nodes={visibleNodes}
               visibleModes={visibleModes}
-              metrics={result?.metrics}
+              metrics={nodeMetrics}
             />
           )
         }
@@ -329,7 +355,7 @@ function JobResult({ jobId }: { jobId: string }) {
         )}
         {graph && (
           <GraphLayer
-            metrics={result?.metrics ?? []}
+            metrics={nodeMetrics}
             graph={graph}
             visibleModes={visibleModes}
             colorBy={metric || undefined}
@@ -341,13 +367,13 @@ function JobResult({ jobId }: { jobId: string }) {
           <NodeCardOverlay position={popupPosition}>
             <NodeCard
               node={{
-                id: selectedNode.id,
+                id: selectedNode.originalId,
                 kind: selectedNode.attributes?.object_type,
                 railKind: selectedNode.attributes?.node_kind,
                 name: selectedNode.attributes?.name,
                 connectionStatus: selectedNode.attributes?.is_isolated
                   ? (selectedNode.attributes.isolation_reason ?? 'Изолирован')
-                  : undefined,
+                  : selectedNode.attributes?.connection_status,
               }}
               metrics={getNodeMetricRows(selectedNode, metricsByNodeId.get(selectedNode.id) ?? [])}
               onClose={() => setSelection(null)}
@@ -362,16 +388,18 @@ function JobResult({ jobId }: { jobId: string }) {
             description={
               requestError
                 ? `${analysisRequestErrorMessage(requestError)} Повторяем запрос автоматически.`
-                : job?.status === 'cancel_requested'
-                  ? 'Запрос на отмену отправлен. Дождитесь подтверждения сервера.'
-                  : 'Ожидаем готовности графа выбранной территории.'
+                : isFinal
+                  ? 'Получаем доступный граф и показатели.'
+                  : job?.status === 'cancel_requested'
+                    ? 'Запрос на отмену отправлен. Дождитесь подтверждения сервера.'
+                    : 'Ожидаем готовности графа выбранной территории.'
             }
             icon={<Spinner text="" />}
             actions={cancelControl}
           />
         </div>
       )}
-      {requestFailed && requestFailure && (
+      {showRequestFailure && requestFailure && (
         <div className={styles.overlay}>
           <Message
             title={
@@ -393,23 +421,23 @@ function JobResult({ jobId }: { jobId: string }) {
           />
         </div>
       )}
-      {!requestFailed && isFinal && !!result && !hasGraph && (
+      {!hasGraph && !isLoadingResult && (canceled || (!requestFailed && isFinal && !!result)) && (
         <div className={styles.overlay}>
           <Message
             title={
-              job?.status === 'failed'
-                ? 'Не удалось выполнить анализ'
-                : job?.status === 'canceled'
-                  ? 'Анализ отменён'
+              canceled
+                ? 'Анализ отменён'
+                : failed
+                  ? 'Не удалось выполнить анализ'
                   : 'Данные не найдены'
             }
-            variant={canceled ? 'canceled' : job?.status === 'failed' ? 'error' : undefined}
+            variant={canceled ? 'canceled' : failed ? 'error' : undefined}
             description={
-              failureMessage ??
-              (job?.status === 'failed'
-                ? 'Не удалось завершить анализ. Попробуйте запустить его снова.'
-                : job?.status === 'canceled'
-                  ? 'Можно изменить параметры и запустить анализ снова.'
+              (canceled ? timeoutMessage : workFailures[0]?.message) ??
+              (canceled
+                ? 'Можно изменить параметры и запустить анализ снова.'
+                : failed
+                  ? 'Не удалось завершить анализ. Попробуйте запустить его снова.'
                   : 'В выбранной области не найдено объектов. Измените область или параметры анализа.')
             }
             actions={changeArea}
