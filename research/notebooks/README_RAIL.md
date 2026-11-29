@@ -6,9 +6,6 @@
 
 - [Основное исследование](rail_graph_research.ipynb): отбор OSM, топология, обрезка, сжатие, направления, метрики.
 - [Проверка реальных маршрутов](rail_graph_validation.ipynb): Шушары — Среднерогатская, альтернативные точки, принятый набор точек и буферы 0/2/5 км.
-- [Модель и выводы](../docs/rail/RAIL_GRAPH_SPEC.md).
-- [Справка фронтенду](../docs/rail/RAIL_GRAPH_FRONTEND_BRIEF.md) и [условная схема](../docs/rail/rail_graph_frontend_mockup.png).
-- [Исходные снимки](data/rail), [таблицы/результаты](../results/rail).
 
 ## Запуск
 
