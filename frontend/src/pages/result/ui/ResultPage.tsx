@@ -14,13 +14,15 @@ import {
   getGraphTransports,
   getNodeTransport,
   getNodeMetricRows,
+  getNodeMetricValues,
+  getNodeTitle,
+  getNodeTypeLabel,
+  nodeMetricScale,
   NodeCardOverlay,
   selectMetrics,
   presentAnalysisResult,
   isFinalState,
-  getMetricLabel,
-  REGION_METRIC_NAMES,
-  NODE_METRIC_NAMES,
+  getRegionMetricRows,
   formatMetricValue,
   useAnalysisJob,
   type GraphTransportMode,
@@ -169,20 +171,23 @@ function JobResult({ jobId }: { jobId: string }) {
   const { metricsByNodeId } = useMemo(() => selectMetrics(nodeMetrics), [nodeMetrics]);
   const modes = useMemo(() => (graph ? getGraphTransports(graph) : []), [graph]);
   const visibleModes = modes.filter((mode) => !hiddenModes.includes(mode));
-  const visibleNodes =
-    graph?.nodes.filter((node) => visibleModes.includes(getNodeTransport(node))) ?? [];
-  const visibleNodeIds = new Set(
-    visibleNodes
-      .filter(({ attributes }) => attributes?.object_type !== 'road_node')
-      .map(({ id }) => id)
+  const visibleNodes = useMemo(
+    () =>
+      graph?.nodes.filter(
+        (node) =>
+          !hiddenModes.includes(getNodeTransport(node)) &&
+          node.attributes?.object_type !== 'road_node'
+      ) ?? [],
+    [graph, hiddenModes]
   );
-  const availableMetrics = [
-    ...new Map(
-      nodeMetrics
-        .filter(({ node_id }) => node_id !== undefined && visibleNodeIds.has(node_id))
-        .map((entry) => [entry.name, entry])
-    ).values(),
-  ];
+  const availableMetrics = useMemo(
+    () => getNodeMetricValues(visibleNodes, metricsByNodeId),
+    [visibleNodes, metricsByNodeId]
+  );
+  const metricScale = useMemo(
+    () => nodeMetricScale(availableMetrics.get(metric)),
+    [availableMetrics, metric]
+  );
   const hasGraph = !!graph?.nodes.length;
   const fallbackRegionId = viewport || hasGraph ? null : regionId;
   const { region: fallbackRegion } = useRegion(fallbackRegionId);
@@ -207,6 +212,17 @@ function JobResult({ jobId }: { jobId: string }) {
   const canceled = job?.status === 'canceled';
   const failed = job?.status === 'failed';
   const isWaiting = !requestFailed && !hasGraph && (!isFinal || isLoadingResult);
+  const savedAnalysis = state as { jobId?: unknown; transports?: unknown } | null;
+  const requestedTransports =
+    savedAnalysis?.jobId === jobId && Array.isArray(savedAnalysis.transports)
+      ? savedAnalysis.transports
+      : [];
+  const reportedTransports = job?.working_statuses?.map(({ transport_type }) => transport_type);
+  const selectedModes = reportedTransports?.length ? reportedTransports : requestedTransports;
+  const panelModes = [...new Set([...selectedModes, ...modes, ...globalMetrics.keys()])].filter(
+    (mode): mode is GraphTransportMode => mode === 'road' || mode === 'rail'
+  );
+  const legendModes = isWaiting && !isFinal ? panelModes : visibleModes;
   const showRequestFailure = !canceled && requestFailed && !hasGraph;
   const changeArea = <Button onClick={() => navigate('/start')}>Начать новый анализ</Button>;
   const cancelControl = job && !isFinal && cancellation.type !== 'already_finished' && (
@@ -214,7 +230,11 @@ function JobResult({ jobId }: { jobId: string }) {
       disabled={cancellation.type === 'sending' || job.status === 'cancel_requested'}
       onClick={cancel}
     >
-      {cancellation.type === 'sending' ? 'Отправляем запрос на отмену…' : 'Отменить анализ'}
+      {job.status === 'cancel_requested'
+        ? 'Отмена запрошена'
+        : cancellation.type === 'sending'
+          ? 'Отправляем запрос на отмену…'
+          : 'Отменить анализ'}
     </Button>
   );
   const retryResultControl =
@@ -276,14 +296,15 @@ function JobResult({ jobId }: { jobId: string }) {
       )}
       {graph && !graph.nodes.length && <p>Граф в выбранной области пуст.</p>}
 
-      {modes.length > 0 && (
+      {panelModes.length > 0 && (
         <fieldset className={styles.layers}>
           <legend>Слои карты</legend>
-          {modes.map((mode) => (
+          {panelModes.map((mode) => (
             <label key={mode}>
               <input
                 type="checkbox"
-                checked={visibleModes.includes(mode)}
+                checked={!hiddenModes.includes(mode)}
+                disabled={!modes.includes(mode)}
                 onChange={(event) => setLayerVisibility(mode, event.target.checked)}
               />
               {LAYER_LABELS[mode]}
@@ -293,54 +314,54 @@ function JobResult({ jobId }: { jobId: string }) {
       )}
 
       <MetricSelect
-        names={[...new Set([...NODE_METRIC_NAMES, ...availableMetrics.map(({ name }) => name)])]}
-        metrics={availableMetrics}
+        availableNames={[...availableMetrics.keys()]}
         value={metric}
         onChange={setMetric}
       />
-      {[...globalMetrics].map(([mode, values]) => (
-        <section key={mode}>
-          <h4>Показатели · {LAYER_LABELS[mode]}</h4>
-          <table className={styles.metricsTable}>
-            <thead>
-              <tr>
-                <th scope="col">Показатель</th>
-                <th scope="col">Значение</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...new Set([...REGION_METRIC_NAMES, ...values.keys()])]
-                .filter((name) => values.has(name))
-                .map((name) => (
-                  <tr key={name}>
-                    <th scope="row">{getMetricLabel(name)}</th>
-                    <td>{formatMetricValue(name, values.get(name))}</td>
+      {panelModes.map((mode) => {
+        const values = globalMetrics.get(mode);
+        if (!values?.size) return null;
+        const rows = getRegionMetricRows(mode, values);
+        return (
+          <section key={mode}>
+            <h4>Показатели · {LAYER_LABELS[mode]}</h4>
+            <table className={styles.metricsTable}>
+              <thead>
+                <tr>
+                  <th scope="col">Показатель</th>
+                  <th scope="col">Значение</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(({ id, label, value }) => (
+                  <tr key={id}>
+                    <th scope="row">{label}</th>
+                    <td>{formatMetricValue(id, value)}</td>
                   </tr>
                 ))}
-            </tbody>
-          </table>
-        </section>
-      ))}
-      {hasGraph && globalMetrics.size === 0 && !isFinal && !requestFailed && (
-        <p className={styles.muted}>Ожидаем значения метрик.</p>
-      )}
+              </tbody>
+            </table>
+          </section>
+        );
+      })}
     </>
   );
 
   return (
     <ResultLayout sidebar={sidebar}>
       <MapView
+        dimTiles={hasGraph && visibleModes.length > 0}
         center={viewport?.center}
         zoom={viewport?.zoom}
         bounds={bounds}
         showRegions={false}
         legend={
-          visibleModes.length > 0 && (
+          legendModes.length > 0 && (
             <GraphLegend
               colorBy={metric || undefined}
               nodes={visibleNodes}
-              visibleModes={visibleModes}
-              metrics={nodeMetrics}
+              visibleModes={legendModes}
+              metricScale={metricScale}
             />
           )
         }
@@ -350,7 +371,7 @@ function JobResult({ jobId }: { jobId: string }) {
         )}
         {graph && (
           <GraphLayer
-            metrics={nodeMetrics}
+            metricScale={metricScale}
             graph={graph}
             visibleModes={visibleModes}
             colorBy={metric || undefined}
@@ -361,16 +382,9 @@ function JobResult({ jobId }: { jobId: string }) {
         {selectedNode && popupPosition && (
           <NodeCardOverlay position={popupPosition}>
             <NodeCard
-              node={{
-                id: selectedNode.originalId,
-                kind: selectedNode.attributes?.object_type,
-                railKind: selectedNode.attributes?.node_kind,
-                name: selectedNode.attributes?.name,
-                connectionStatus: selectedNode.attributes?.is_isolated
-                  ? (selectedNode.attributes.isolation_reason ?? 'Изолирован')
-                  : selectedNode.attributes?.connection_status,
-              }}
-              metrics={getNodeMetricRows(selectedNode, metricsByNodeId.get(selectedNode.id) ?? [])}
+              title={getNodeTitle(selectedNode)}
+              typeLabel={getNodeTypeLabel(selectedNode)}
+              metrics={getNodeMetricRows(selectedNode, metricsByNodeId)}
               onClose={() => setSelection(null)}
             />
           </NodeCardOverlay>
@@ -389,7 +403,7 @@ function JobResult({ jobId }: { jobId: string }) {
                     ? 'Запрос на отмену отправлен. Дождитесь подтверждения сервера.'
                     : 'Ожидаем готовности графа выбранной территории.'
             }
-            icon={<Spinner size="large" text="" />}
+            icon={<Spinner text="" />}
             actions={cancelControl}
           />
         </div>

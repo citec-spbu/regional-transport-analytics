@@ -1,24 +1,24 @@
-
 import { useEffect, useMemo } from 'react';
 import { latLngBounds, type LatLngTuple } from 'leaflet';
 import { CircleMarker, Polyline, Tooltip, useMap } from 'react-leaflet';
 import type { Position } from '@/shared/api';
 import { getMetricLabel, formatMetricValue } from '../config/metricLabels';
-import { GRAPH_LINE_STYLES } from '../config/graphStyles';
+import { GRAPH_LINE_STYLES, GRAPH_NODE_COLOR } from '../config/graphStyles';
+import { getNodeTypeLabel, getRailNodeKind } from '../lib/graphDisplay';
 import { getEdgeTransport, getNodeTransport } from '../lib/graphTransport';
-import { nodeColor, nodeMetricScale } from '../lib/nodeColor';
-import type { Graph, GraphTransportMode, Metric, NodeSelection } from '../model/types';
-import { RailNodeMarker } from './RailNodeMarker';
+import { nodeColor, type NodeMetricScale } from '../lib/nodeColor';
+import type { Graph, GraphTransportMode, NodeSelection } from '../model/types';
+import { GraphNodeMarker } from './GraphNodeMarker';
 
+/** Цвет подъезда склада к дороге (как у маркера склада). */
 const WAREHOUSE_COLOR = '#6D4BD1';
-const INTERSECTION_COLOR = '#475569';
 
 const toLatLng = ([lng, lat]: Position): LatLngTuple => [lat, lng];
 
 interface GraphLayerProps {
   graph: Graph;
   visibleModes: readonly GraphTransportMode[];
-  metrics: Metric[];
+  metricScale: NodeMetricScale;
   colorBy?: string;
   selection: NodeSelection | null;
   onNodeSelect: (selection: NodeSelection) => void;
@@ -27,7 +27,7 @@ interface GraphLayerProps {
 export function GraphLayer({
   graph,
   visibleModes,
-  metrics,
+  metricScale,
   colorBy,
   selection,
   onNodeSelect,
@@ -37,10 +37,7 @@ export function GraphLayer({
   const { bounds, lines, markers } = useMemo(() => {
     const bounds = latLngBounds([]);
     const segmentIds = new Set<string>();
-
-    const positionsByNodeId = new Map(
-      graph.nodes.map(({ id, position }) => [id, position])
-    );
+    const positionsByNodeId = new Map(graph.nodes.map(({ id, position }) => [id, position]));
 
     const lines: {
       id: string;
@@ -54,10 +51,9 @@ export function GraphLayer({
       const mode = getEdgeTransport(edge);
       const isConnector = attributes?.edge_type === 'access_connector';
 
-      // Подъезды к складам отображаем только для автомобильного графа.
+      // Подъезды к складам — только для автомобильного графа.
       if (mode === 'rail' && isConnector) continue;
 
-      // Если геометрия ребра отсутствует, используем координаты его вершин.
       const source = positionsByNodeId.get(edge.source);
       const target = positionsByNodeId.get(edge.target);
       const coordinates =
@@ -69,21 +65,13 @@ export function GraphLayer({
 
       if (!coordinates) continue;
 
-      // Дедупликация обычных участков сети.
-      // Для подъездов к складам она не применяется.
-      const segmentKey =
-        !isConnector && segment_id ? `${mode}:${segment_id}` : undefined;
-
+      const segmentKey = !isConnector && segment_id ? `${mode}:${segment_id}` : undefined;
       if (segmentKey && segmentIds.has(segmentKey)) continue;
 
       const positions = coordinates.map(toLatLng);
-
       lines.push({ id, mode, positions, isConnector });
 
-      for (const position of positions) {
-        bounds.extend(position);
-      }
-
+      for (const position of positions) bounds.extend(position);
       if (segmentKey) segmentIds.add(segmentKey);
     }
 
@@ -100,16 +88,13 @@ export function GraphLayer({
 
   const southWest = bounds.getSouthWest();
   const northEast = bounds.getNorthEast();
-  const south = southWest?.lat;
-  const west = southWest?.lng;
-  const north = northEast?.lat;
-  const east = northEast?.lng;
+  const { lat: south, lng: west } = southWest ?? {};
+  const { lat: north, lng: east } = northEast ?? {};
 
   useEffect(() => {
     if (south === undefined || west === undefined || north === undefined || east === undefined) {
       return;
     }
-
     map.fitBounds(
       [
         [south, west],
@@ -120,14 +105,23 @@ export function GraphLayer({
   }, [map, south, west, north, east]);
 
   const visibleMarkers = markers.filter(({ mode }) => visibleModes.includes(mode));
-  const { values, min, max } = nodeMetricScale(
-    visibleMarkers.map(({ node }) => node),
-    metrics,
-    colorBy
-  );
+  const { values, min, max } = metricScale;
+  const metricLabel = colorBy && getMetricLabel(colorBy);
 
   return (
     <>
+      {visibleModes.includes('rail') &&
+        lines
+          .filter(({ mode }) => mode === 'rail')
+          .map(({ id, positions }) => (
+            <Polyline
+              key={`rail-outline:${id}`}
+              positions={positions}
+              interactive={false}
+              pathOptions={{ ...GRAPH_LINE_STYLES.rail, color: '#fff', weight: 5 }}
+            />
+          ))}
+
       {lines
         .filter(({ mode }) => visibleModes.includes(mode))
         .map(({ id, mode, positions, isConnector }) => (
@@ -152,37 +146,33 @@ export function GraphLayer({
         const type = node.attributes?.object_type;
         const warehouse = type === 'warehouse';
         const selected = selection?.id === id;
-        const radius = warehouse ? 9 : 6;
+        const radius = warehouse ? 7 : 6;
         const value = values.get(node.id);
-
-        const defaultColor =
-          mode === 'rail'
-            ? GRAPH_LINE_STYLES.rail.color
-            : warehouse
-              ? WAREHOUSE_COLOR
-              : INTERSECTION_COLOR;
-
-        const color = value === undefined ? defaultColor : nodeColor(value, min, max);
+        const color = value === undefined ? GRAPH_NODE_COLOR : nodeColor(value, min, max);
         const events = { click: () => onNodeSelect({ id }) };
-
-        const tooltip = colorBy && value !== undefined && (
+        const typeLabel = getNodeTypeLabel(node);
+        const tooltip = (
           <Tooltip>
-            {`${getMetricLabel(colorBy)}: ${formatMetricValue(colorBy, value)}`}
+            {typeLabel}
+            {colorBy && metricLabel && value !== undefined && (
+              <div>{`${metricLabel}: ${formatMetricValue(colorBy, value)}`}</div>
+            )}
           </Tooltip>
         );
 
-        if (mode === 'rail') {
+        if (mode === 'rail' || type === 'intersection') {
           return (
-            <RailNodeMarker
+            <GraphNodeMarker
               key={node.id}
               position={position}
-              kind={node.attributes?.node_kind}
+              kind={type === 'intersection' ? 'intersection' : getRailNodeKind(node)}
+              label={typeLabel}
               color={color}
               selected={selected}
               eventHandlers={events}
             >
               {tooltip}
-            </RailNodeMarker>
+            </GraphNodeMarker>
           );
         }
 
