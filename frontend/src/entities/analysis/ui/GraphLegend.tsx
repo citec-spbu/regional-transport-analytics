@@ -1,7 +1,8 @@
 import { getMetricLabel, getMetricDescription, formatMetricValue } from '../config/metricLabels';
 import { GRAPH_LINE_STYLES, GRAPH_NODE_COLOR, RAIL_NODE_LABELS } from '../config/graphStyles';
+import { getNodeTransport } from '../lib/graphTransport';
 import { nodeMetricScale } from '../lib/nodeColor';
-import type { GraphNode, GraphTransportMode, Metric } from '../model/types';
+import type { GraphNode, GraphTransportMode, Metric, RailNodeKind } from '../model/types';
 import styles from './GraphLegend.module.css';
 import markerStyles from './GraphNodeMarker.module.css';
 
@@ -12,9 +13,20 @@ interface GraphLegendProps {
   metrics?: readonly Metric[];
 }
 
+const RAIL_GROUPS: { title: string; kinds: RailNodeKind[] }[] = [
+  { title: 'Объекты', kinds: ['station', 'terminal'] },
+  { title: 'Устройство сети', kinds: ['switch', 'junction', 'crossing', 'intermediate'] },
+  { title: 'Границы и окончания', kinds: ['boundary', 'endpoint', 'buffer_stop'] },
+];
+
 export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: GraphLegendProps) {
   const { min, max } = nodeMetricScale(nodes, metrics, colorBy);
   const hasValues = Number.isFinite(min) && Number.isFinite(max);
+  const railKinds = new Set(
+    nodes
+      .filter((node) => getNodeTransport(node) === 'rail')
+      .map((node) => node.attributes?.node_kind ?? 'intermediate')
+  );
   const description = colorBy && getMetricDescription(colorBy);
   return (
     <section className={styles.legend} aria-label="Легенда графа">
@@ -60,18 +72,29 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: Grap
               />
               <span>Железнодорожные пути</span>
             </li>
-            {Object.entries(RAIL_NODE_LABELS).map(([kind, label]) => (
-              <li key={kind} className={styles.row}>
-                <span
-                  className={styles.nodeSymbol}
-                  style={{ color: GRAPH_NODE_COLOR }}
-                  aria-hidden="true"
-                >
-                  <span className={markerStyles.symbol} data-kind={kind} />
-                </span>
-                <span>{label}</span>
-              </li>
-            ))}
+            {RAIL_GROUPS.map(({ title, kinds }) => {
+              const presentKinds = kinds.filter((kind) => railKinds.has(kind));
+              if (!presentKinds.length) return null;
+              return (
+                <li key={title} className={styles.group}>
+                  <h5 className={styles.groupTitle}>{title}</h5>
+                  <ul className={styles.groupItems}>
+                    {presentKinds.map((kind) => (
+                      <li key={kind} className={styles.row}>
+                        <span
+                          className={styles.nodeSymbol}
+                          style={{ color: GRAPH_NODE_COLOR }}
+                          aria-hidden="true"
+                        >
+                          <span className={markerStyles.symbol} data-kind={kind} />
+                        </span>
+                        <span>{RAIL_NODE_LABELS[kind]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              );
+            })}
           </>
         )}
         <li className={styles.row}>
@@ -99,7 +122,7 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: Grap
               </>
             )
           ) : (
-            <p className={styles.note}>Значения выбранной метрики не подключены.</p>
+            <p className={styles.note}>Значения выбранной метрики не рассчитаны.</p>
           )}
         </div>
       )}

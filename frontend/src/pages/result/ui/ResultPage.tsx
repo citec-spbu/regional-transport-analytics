@@ -316,13 +316,18 @@ function JobResult({ jobId }: { jobId: string }) {
       />
       {panelModes.map((mode) => {
         const values = globalMetrics.get(mode);
+        if (!values?.size) return null;
         const names =
           mode === 'road'
             ? REGION_METRIC_NAMES
-            : ['station_count', 'switch_count', 'total_rail_length_km'];
-        const work = job?.working_statuses?.find(({ transport_type }) => transport_type === mode);
-        const waitingForMetrics =
-          !isFinal && !requestFailed && !work?.error && !work?.metrics_available;
+            : [
+                ...new Set([
+                  'station_count',
+                  'switch_count',
+                  'total_rail_length_km',
+                  ...values.keys(),
+                ]),
+              ];
         return (
           <section key={mode}>
             <h4>Показатели · {LAYER_LABELS[mode]}</h4>
@@ -334,14 +339,10 @@ function JobResult({ jobId }: { jobId: string }) {
                 </tr>
               </thead>
               <tbody>
-                {[...new Set([...names, ...(values?.keys() ?? [])])].map((name) => (
+                {names.map((name) => (
                   <tr key={name}>
                     <th scope="row">{getMetricLabel(name)}</th>
-                    <td>
-                      {waitingForMetrics && !values?.has(name)
-                        ? 'Ожидаем расчёт'
-                        : formatMetricValue(name, values?.get(name))}
-                    </td>
+                    <td>{formatMetricValue(name, values.get(name))}</td>
                   </tr>
                 ))}
               </tbody>

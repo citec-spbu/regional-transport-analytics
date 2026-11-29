@@ -23,20 +23,22 @@
   );
 }
 
-.symbol[data-kind='intersection']:not([data-selected])::before {
-  background-color: var(--accent);
-}
-
-.symbol[data-kind='intersection']::after {
-  inset: 1px;
-}
-
 .symbol[data-kind='switch'] {
-  --marker-shape: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  --marker-shape: polygon(
+    0 12%,
+    18% 0,
+    50% 35%,
+    82% 0,
+    100% 12%,
+    62% 55%,
+    62% 100%,
+    38% 100%,
+    38% 55%
+  );
 }
 
 .symbol[data-kind='endpoint'] {
-  --marker-shape: inset(0);
+  --marker-shape: inset(30% 0);
 }
 
 .symbol[data-kind='boundary'] {
@@ -44,7 +46,36 @@
 }
 
 .symbol[data-kind='station'] {
-  --marker-fill: #fff;
+  --marker-shape: inset(0 round 15%);
+}
+
+.symbol[data-kind='terminal'] {
+  --marker-shape: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.symbol[data-kind='junction'] {
+  --marker-shape: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+
+.symbol[data-kind='buffer_stop'] {
+  --marker-shape: polygon(0 0, 100% 0, 100% 25%, 62% 25%, 62% 100%, 38% 100%, 38% 25%, 0 25%);
+}
+
+.symbol[data-kind='crossing'] {
+  --marker-shape: polygon(
+    15% 0,
+    50% 35%,
+    85% 0,
+    100% 15%,
+    65% 50%,
+    100% 85%,
+    85% 100%,
+    50% 65%,
+    15% 100%,
+    0 85%,
+    35% 50%,
+    0 15%
+  );
 }
 
 .symbol::before,

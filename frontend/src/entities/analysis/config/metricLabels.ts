@@ -3,8 +3,8 @@ const METRIC_LABELS: Readonly<Record<string, string>> = {
   warehouse_count: 'Количество складов',
   intersection_count: 'Количество перекрёстков',
   road_segment_count: 'Количество дорожных участков',
-  nearest_warehouse_distance_m: 'До ближайшего склада по дорогам',
-  nearby_warehouse_count: 'Складов в заданном радиусе по дорогам',
+  nearest_warehouse_distance_m: 'Расстояние до ближайшего склада по дорогам',
+  nearby_warehouse_count: 'Количество складов в пределах 2 км по дорогам',
   pagerank: 'PageRank',
   betweenness_centrality: 'Центральность по посредничеству',
   route_fraction: 'Доля складских маршрутов',
@@ -48,7 +48,7 @@ const METRIC_FORMATS: Readonly<
 };
 
 export function formatMetricValue(name: string, value: number | null | undefined, unit?: string) {
-  if (value == null || !Number.isFinite(value)) return 'Не подключено';
+  if (value == null || !Number.isFinite(value)) return 'Не рассчитано';
 
   const format =
     unit === undefined && Object.hasOwn(METRIC_FORMATS, name) ? METRIC_FORMATS[name] : undefined;
@@ -64,7 +64,7 @@ const METRIC_DESCRIPTIONS: Readonly<Record<string, string>> = {
   nearest_warehouse_distance_m:
     'Кратчайшее расстояние по дорогам от выбранного склада до другого склада с учётом направления движения. Служебные связи с дорогой в расстояние не входят.',
   nearby_warehouse_count:
-    'Число других складов, до которых можно доехать по направленному дорожному маршруту в пределах заданного радиуса. Порог одинаков для всех складов анализа.',
+    'Число других складов, до которых можно доехать по направленному дорожному маршруту в пределах 2 км. Порог одинаков для всех складов анализа.',
   pagerank: 'Структурная значимость перекрёстка с учётом связей и направлений дорожной сети.',
   betweenness_centrality:
     'Показывает, как часто вершина встречается на кратчайших путях между другими вершинами сети.',

@@ -18,6 +18,7 @@ export const RAIL_NODE_LABELS: Partial<Record<RailNodeKind, string>> = {
   terminal: 'Терминал',
   buffer_stop: 'Тупиковый упор',
   crossing: 'Железнодорожный переезд',
+  intermediate: 'Промежуточная вершина',
 };
 
 export function railNodeLabel(kind?: RailNodeKind) {

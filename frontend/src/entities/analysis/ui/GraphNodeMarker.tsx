@@ -28,7 +28,7 @@ export function GraphNodeMarker({
     if (kind) symbol.dataset.kind = kind;
     if (selected) symbol.dataset.selected = '';
     symbol.style.color = color;
-    const size = selected ? 20 : 14;
+    const size = kind === 'intersection' ? (selected ? 20 : 14) : selected ? 24 : 20;
     return divIcon({ className: '', html: symbol, iconSize: [size, size] });
   }, [color, kind, selected]);
 

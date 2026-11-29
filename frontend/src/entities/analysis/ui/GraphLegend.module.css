@@ -53,8 +53,8 @@
 }
 
 .nodeSymbol {
-  width: 14px;
-  height: 14px;
+  width: 20px;
+  height: 20px;
   justify-self: center;
 }
 
@@ -118,4 +118,24 @@
   flex-shrink: 0;
   border-radius: 50%;
   background-color: hsl(0, 80%, 45%);
+}
+
+.group {
+  margin-top: 4px;
+}
+
+.groupTitle {
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.groupItems {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

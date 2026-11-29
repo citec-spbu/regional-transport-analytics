@@ -21,7 +21,7 @@ export function MetricSelect({ metrics, names, value, onChange }: MetricSelectPr
           return (
             <option key={name} value={name} disabled={!available}>
               {getMetricLabel(name)}
-              {available ? '' : ' — не подключено'}
+              {available ? '' : ' — не рассчитано'}
             </option>
           );
         })}
