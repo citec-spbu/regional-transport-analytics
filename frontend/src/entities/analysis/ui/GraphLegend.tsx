@@ -1,7 +1,10 @@
+import { NODE_TYPE_LABELS, RAIL_NODE_LABELS } from '../config/graphLabels';
 import { getMetricLabel, getMetricDescription, formatMetricValue } from '../config/metricLabels';
-import { GRAPH_LINE_STYLES, GRAPH_NODE_COLOR, RAIL_NODE_LABELS } from '../config/graphStyles';
-import { nodeMetricScale } from '../lib/nodeColor';
-import type { GraphNode, GraphTransportMode, Metric } from '../model/types';
+import { GRAPH_LINE_STYLES, GRAPH_NODE_COLOR } from '../config/graphStyles';
+import { getNodeTypeLabel, getRailNodeKind } from '../lib/graphDisplay';
+import { getNodeTransport } from '../lib/graphTransport';
+import type { NodeMetricScale } from '../lib/nodeColor';
+import type { GraphNode, GraphTransportMode } from '../model/types';
 import styles from './GraphLegend.module.css';
 import markerStyles from './GraphNodeMarker.module.css';
 
@@ -9,13 +12,20 @@ interface GraphLegendProps {
   colorBy?: string;
   nodes: readonly GraphNode[];
   visibleModes: readonly GraphTransportMode[];
-  metrics?: readonly Metric[];
+  metricScale: NodeMetricScale;
 }
 
-export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: GraphLegendProps) {
-  const { min, max } = nodeMetricScale(nodes, metrics, colorBy);
+export function GraphLegend({ colorBy, nodes, visibleModes, metricScale }: GraphLegendProps) {
+  const { min, max } = metricScale;
   const hasValues = Number.isFinite(min) && Number.isFinite(max);
+  const metricLabel = colorBy && getMetricLabel(colorBy);
   const description = colorBy && getMetricDescription(colorBy);
+  const railEntries = Object.entries(RAIL_NODE_LABELS).map(([kind, label]) => ({ kind, label }));
+  const fallbackRailLabels = new Set(
+    nodes
+      .filter((node) => getNodeTransport(node) === 'rail' && !getRailNodeKind(node))
+      .map(getNodeTypeLabel)
+  );
   return (
     <section className={styles.legend} aria-label="Легенда графа">
       <h4 className={styles.title}>Легенда</h4>
@@ -28,7 +38,7 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: Grap
                 style={{ backgroundColor: GRAPH_NODE_COLOR }}
                 aria-hidden="true"
               />
-              <span>Склады</span>
+              <span>{NODE_TYPE_LABELS.warehouse}</span>
             </li>
             <li className={styles.row}>
               <span
@@ -38,7 +48,7 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: Grap
               >
                 <span className={markerStyles.symbol} data-kind="intersection" />
               </span>
-              <span>Перекрёстки</span>
+              <span>{NODE_TYPE_LABELS.intersection}</span>
             </li>
             <li className={styles.row}>
               <span
@@ -60,8 +70,11 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: Grap
               />
               <span>Железнодорожные пути</span>
             </li>
-            {Object.entries(RAIL_NODE_LABELS).map(([kind, label]) => (
-              <li key={kind} className={styles.row}>
+            {[
+              ...railEntries,
+              ...Array.from(fallbackRailLabels, (label) => ({ kind: undefined, label })),
+            ].map(({ kind, label }) => (
+              <li key={label} className={styles.row}>
                 <span
                   className={styles.nodeSymbol}
                   style={{ color: GRAPH_NODE_COLOR }}
@@ -79,9 +92,9 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: Grap
           <span>Выбранная вершина</span>
         </li>
       </ul>
-      {colorBy && (
+      {colorBy && metricLabel && (
         <div className={styles.metric}>
-          <h4 className={styles.title}>{getMetricLabel(colorBy)}</h4>
+          <h4 className={styles.title}>{metricLabel}</h4>
           {description && <p className={styles.description}>{description}</p>}
           {hasValues ? (
             min === max ? (
@@ -99,7 +112,7 @@ export function GraphLegend({ colorBy, nodes, visibleModes, metrics = [] }: Grap
               </>
             )
           ) : (
-            <p className={styles.note}>Значения выбранной метрики не подключены.</p>
+            <p className={styles.note}>Нет данных</p>
           )}
         </div>
       )}

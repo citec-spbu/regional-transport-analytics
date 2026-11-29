@@ -1,13 +1,13 @@
 import { useMemo, type ReactNode } from 'react';
 import { divIcon, type LatLngTuple, type LeafletEventHandlerFnMap } from 'leaflet';
 import { Marker } from 'react-leaflet';
-import { railNodeLabel } from '../config/graphStyles';
 import type { RailNodeKind } from '../model/types';
 import styles from './GraphNodeMarker.module.css';
 
 interface GraphNodeMarkerProps {
   position: LatLngTuple;
   kind?: RailNodeKind | 'intersection';
+  label: string;
   color: string;
   selected: boolean;
   eventHandlers?: LeafletEventHandlerFnMap;
@@ -17,6 +17,7 @@ interface GraphNodeMarkerProps {
 export function GraphNodeMarker({
   position,
   kind,
+  label,
   color,
   selected,
   eventHandlers,
@@ -36,8 +37,8 @@ export function GraphNodeMarker({
     <Marker
       position={position}
       icon={icon}
-      title={kind === 'intersection' ? 'Перекрёсток' : railNodeLabel(kind)}
-      zIndexOffset={selected ? 1000 : 0}
+      title={label}
+      zIndexOffset={(selected ? 1000 : 0) + (kind === 'station' ? 1000 : 0)}
       eventHandlers={eventHandlers}
     >
       {children}

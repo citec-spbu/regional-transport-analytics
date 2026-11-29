@@ -44,6 +44,10 @@
   background-color: var(--second-bg);
 }
 
+.metricsTable thead th:last-child {
+  white-space: nowrap;
+}
+
 .metricsTable tbody th {
   font-weight: 400;
 }

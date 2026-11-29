@@ -1,32 +1,78 @@
-// Подписи итоговых метрик из вики и поддерживаемых прежних показателей.
-const METRIC_LABELS: Readonly<Record<string, string>> = {
+import type { GraphTransportMode } from '../model/types';
+
+const METRIC_LABELS = {
   warehouse_count: 'Количество складов',
   intersection_count: 'Количество перекрёстков',
-  road_segment_count: 'Количество дорожных участков',
+  road_segment_count: 'Количество физических дорожных участков',
+  component_count: 'Количество компонент связности',
+  connected_components_count: 'Количество компонент связности',
+  node_count: 'Общее количество вершин графа',
+  road_node_count: 'Количество технических узлов дорожной сети',
+  directed_road_edge_count: 'Количество направленных дорожных рёбер',
+  access_connector_count: 'Количество направленных служебных связей с дорогой',
+  vertex_count: 'Общее количество вершин графа',
+  edge_count: 'Общее количество рёбер графа',
+  total_routes_count: 'Количество рассмотренных направлений между складами',
+  found_routes_count: 'Количество найденных направленных маршрутов',
+  warehouses_without_routes_count: 'Количество складов без найденных маршрутов',
+  total_rail_length_km: 'Общая длина железнодорожных путей',
+  station_count: 'Количество подключённых станций',
+  switch_count: 'Количество стрелочных переводов',
+  avg_degree: 'Средняя степень вершины',
   nearest_warehouse_distance_m: 'До ближайшего склада по дорогам',
   nearby_warehouse_count: 'Складов в заданном радиусе по дорогам',
-  pagerank: 'PageRank',
+  pagerank: 'Значимость узла по PageRank',
   betweenness_centrality: 'Центральность по посредничеству',
   route_fraction: 'Доля складских маршрутов',
-  vertex_count: 'Число вершин',
-  edge_count: 'Число рёбер',
-  avg_degree: 'Средняя степень вершины',
+  nearest_station_distance_m: 'До ближайшей другой станции по рельсам',
   physical_degree: 'Степень вершины',
-  total_rail_length_km: 'Общая длина железнодорожных путей',
-  station_count: 'Количество станций',
-  switch_count: 'Количество стрелочных переводов',
-  nearest_station_distance_m: 'До ближайшей станции по путям',
 };
 
-export function getMetricLabel(name: string): string {
-  return Object.hasOwn(METRIC_LABELS, name) ? METRIC_LABELS[name] : name;
+type MetricName = keyof typeof METRIC_LABELS;
+
+function isKnownMetric(name: string): name is MetricName {
+  return Object.hasOwn(METRIC_LABELS, name);
 }
 
-export const REGION_METRIC_NAMES = [
+export function getMetricLabel(name: string): string | undefined {
+  return isKnownMetric(name) ? METRIC_LABELS[name] : undefined;
+}
+
+const REGION_METRIC_NAMES = [
   'warehouse_count',
   'intersection_count',
   'road_segment_count',
-] as const;
+  'node_count',
+  'road_node_count',
+  'directed_road_edge_count',
+  'access_connector_count',
+  'edge_count',
+  'total_routes_count',
+  'found_routes_count',
+  'warehouses_without_routes_count',
+  'total_rail_length_km',
+  'station_count',
+  'switch_count',
+  'avg_degree',
+] as const satisfies readonly MetricName[];
+
+const EXPECTED_REGION_METRICS: Readonly<Record<GraphTransportMode, readonly MetricName[]>> = {
+  road: ['warehouse_count', 'intersection_count', 'road_segment_count'],
+  rail: ['station_count', 'switch_count', 'total_rail_length_km'],
+};
+
+export function getRegionMetricRows(
+  mode: GraphTransportMode,
+  values: ReadonlyMap<string, number | null> | undefined
+) {
+  return REGION_METRIC_NAMES.flatMap((name) => {
+    const id = name === 'node_count' && !values?.has(name) ? 'vertex_count' : name;
+    const value = values?.get(id);
+    return value !== undefined || EXPECTED_REGION_METRICS[mode].includes(name)
+      ? [{ id, label: METRIC_LABELS[id], value }]
+      : [];
+  });
+}
 
 export const NODE_METRIC_NAMES = [
   'nearest_warehouse_distance_m',
@@ -35,7 +81,14 @@ export const NODE_METRIC_NAMES = [
   'pagerank',
   'betweenness_centrality',
   'route_fraction',
-] as const;
+  'physical_degree',
+] as const satisfies readonly MetricName[];
+
+export type NodeMetricName = (typeof NODE_METRIC_NAMES)[number];
+
+export function isFiniteMetricValue(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
 
 // Значения API остаются в метрах и долях; преобразование применяется при отображении.
 const METRIC_FORMATS: Readonly<
@@ -47,16 +100,14 @@ const METRIC_FORMATS: Readonly<
   route_fraction: { scale: 100, unit: '%', maximumFractionDigits: 2 },
 };
 
-export function formatMetricValue(name: string, value: number | null | undefined, unit?: string) {
-  if (value == null || !Number.isFinite(value)) return 'Не подключено';
+export function formatMetricValue(name: string, value: unknown) {
+  if (!isFiniteMetricValue(value)) return 'Нет данных';
 
-  const format =
-    unit === undefined && Object.hasOwn(METRIC_FORMATS, name) ? METRIC_FORMATS[name] : undefined;
+  const format = Object.hasOwn(METRIC_FORMATS, name) ? METRIC_FORMATS[name] : undefined;
   const number = (value * (format?.scale ?? 1)).toLocaleString('ru-RU', {
     maximumFractionDigits: format?.maximumFractionDigits ?? 6,
   });
-  const suffix = unit ?? format?.unit;
-  return suffix ? `${number} ${suffix}` : number;
+  return format ? `${number} ${format.unit}` : number;
 }
 
 // Краткие пояснения выбранной метрики для легенды карты.
