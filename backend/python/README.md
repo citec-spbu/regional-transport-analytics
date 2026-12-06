@@ -197,3 +197,9 @@ src/graph_service/
 * `data/example_kafka_result_rail_completed.json` — результат железнодорожного анализа.
 * `data/example_rail_graph_response.json` — пример REST/RPC ответа ЖД графа для фронтенда.
 * `data/example_kafka_result_failed.json` — результат с ошибкой и кодом.
+
+## Подготовка PostgreSQL
+
+Команды подготовки схемы Python-сервиса и отдельного Docker-окружения описаны в
+[docs/postgresql.md](docs/postgresql.md). На текущем этапе добавлены миграции и
+подключение; Kafka-воркер ещё использует прежнее хранилище в памяти.

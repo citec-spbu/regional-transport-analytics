@@ -1,0 +1,20 @@
+# Isolated Python database; does not attach or reset the main project's volumes.
+name: regional-transport-python-db
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: worker_admin
+      POSTGRES_DB: graph_worker
+      POSTGRES_PASSWORD: ${WORKER_POSTGRES_ADMIN_PASSWORD:?Set WORKER_POSTGRES_ADMIN_PASSWORD}
+    ports:
+      - "127.0.0.1:${WORKER_POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - worker_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U worker_admin -d graph_worker"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  worker_postgres_data:
