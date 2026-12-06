@@ -305,7 +305,7 @@ class AnalysisWorker:
 async def run_worker_async(mock_kafka=False):
     import signal
     from graph_service.config import config, StorageSettings
-    from graph_service.db.runtime import open_worker_repository
+    from graph_service.db.runtime import open_worker_resources
     from graph_service.kafka.transport import AioKafkaTransport, MockKafkaTransport
 
     settings = StorageSettings()
@@ -323,9 +323,13 @@ async def run_worker_async(mock_kafka=False):
         except NotImplementedError:
             pass
     try:
-        async with open_worker_repository(settings) as repository:
+        async with open_worker_resources(settings, offline_mode=config.osm_offline_mode) as resources:
             print(f"[*] Worker storage: {settings.backend}")
-            worker = AnalysisWorker(transport, repository=repository)
+            service = TerritoryAnalysisService(
+                default_storage_dir=config.data_dir, osm_cache=resources.osm_cache,
+                osm_cache_ttl_seconds=settings.osm_cache_ttl_seconds,
+            )
+            worker = AnalysisWorker(transport, repository=resources.repository, analysis_service=service)
             task = asyncio.create_task(worker.start())
             stop_wait = asyncio.create_task(stop_event.wait())
             try:

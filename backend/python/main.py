@@ -92,7 +92,7 @@ def parse_args():
     parser.add_argument(
         "--refetch",
         action="store_true",
-        help="Принудительно перезагрузить дорожную сеть из OSM, игнорируя локальный кэш",
+        help="Повторить загрузку OSM; для rail обойти кэш исходных данных",
     )
     parser.add_argument(
         "--data-dir",
@@ -145,7 +145,23 @@ def main():
             sys.exit(1)
         sys.exit(0)
 
-    service = TerritoryAnalysisService(default_storage_dir=args.data_dir)
+    from graph_service.config import config, StorageSettings
+    from graph_service.db.runtime import open_analysis_cache
+
+    settings = StorageSettings()
+    try:
+        with open_analysis_cache(settings, offline_mode=config.osm_offline_mode) as cache:
+            service = TerritoryAnalysisService(
+                default_storage_dir=args.data_dir, osm_cache=cache,
+                osm_cache_ttl_seconds=settings.osm_cache_ttl_seconds,
+            )
+            return run_graph_cli(args, service)
+    except Exception as exc:
+        print(f"[-] Ошибка запуска/хранилища анализа ({type(exc).__name__})", file=sys.stderr)
+        sys.exit(1)
+
+
+def run_graph_cli(args, service):
 
     print("=" * 65)
     print("ТРАНСПОРТНО-ЛОГИСТИЧЕСКИЙ АНАЛИТИЧЕСКИЙ СЕРВИС (СПРИНТ 2 & 3)")

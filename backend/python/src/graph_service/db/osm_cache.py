@@ -9,6 +9,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from graph_service.db.storage_models import digest, json_copy
+from graph_service.domain.osm import validate_overpass_response
 
 
 class OsmCacheRepository(ABC):
@@ -29,9 +30,7 @@ class OsmCacheRepository(ABC):
             raise ValueError("ttl_seconds must be a positive integer")
         if not isinstance(bounds, dict):
             raise ValueError("Cache bounds must be an object")
-        if (not isinstance(payload, dict) or not isinstance(payload.get("elements"), list)
-                or payload.get("remark") or payload.get("error")):
-            raise ValueError("Only successful Overpass responses with an elements array can be cached")
+        validate_overpass_response(payload)
         self._put(key, query, query_type, json_copy(bounds), json_copy(payload), ttl_seconds, format_version)
         return key
 
@@ -46,6 +45,8 @@ class OsmCacheRepository(ABC):
 
 
 class PostgresOsmCacheRepository(OsmCacheRepository):
+    backend_name = "postgres"
+
     def __init__(self, pool):
         self.pool = pool
 
@@ -69,6 +70,8 @@ class PostgresOsmCacheRepository(OsmCacheRepository):
 
 
 class MemoryOsmCacheRepository(OsmCacheRepository):
+    backend_name = "memory"
+
     def __init__(self, clock=None):
         self._clock = clock or (lambda: datetime.now(timezone.utc))
         self._lock = threading.Lock()

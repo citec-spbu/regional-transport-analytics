@@ -6,6 +6,8 @@ from graph_service.domain.models import (
     FacilitySourceType, TransportMode,
 )
 from graph_service.kafka.schemas import KafkaEnvelope, ResultEventPayload, ErrorPayload
+from graph_service.db.errors import OsmCacheStorageError
+from graph_service.config import config
 
 
 def failed_result(job_id, transport, code, message):
@@ -31,7 +33,7 @@ def calculate_result(service, job_id, transport, payload, token):
             facility_source=FacilitySourceType.HYBRID.value if payload.facilities else FacilitySourceType.OSM.value,
             osm_facilities_limit=100, knn=None,
             transport_mode=TransportMode.RAIL.value if transport == "rail" else TransportMode.ROAD.value,
-            save_artifacts=True, include_geojson_payload=False, refetch=False,
+            output_dir=config.data_dir, save_artifacts=True, include_geojson_payload=False, refetch=False,
         )
         response = service.run_analysis(request, token)
         token.check_cancelled()
@@ -71,7 +73,7 @@ def calculate_result(service, job_id, transport, payload, token):
             )
         token.check_cancelled()
         return KafkaEnvelope.create(job_id, "RESULT", result.to_dict(), transport_type=transport)
-    except TaskCancelledException:
+    except (TaskCancelledException, OsmCacheStorageError):
         raise
     except Exception as exc:
         return failed_result(job_id, transport, "internal_error", f"Внутренняя ошибка сервиса ({transport}): {exc}")
