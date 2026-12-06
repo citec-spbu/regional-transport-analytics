@@ -55,6 +55,8 @@ class AnalysisWorker:
         if self._fatal_error is None:
             self._fatal_error = error
             self._fatal_event.set()
+            for token in list(self._active_tokens.values()):
+                token.cancel()
             print(f"[-] Worker stopped by {type(error).__name__}; unfinished commands remain uncommitted", file=sys.stderr)
 
     async def start(self):
@@ -77,6 +79,9 @@ class AnalysisWorker:
                     await task
             if not self._stopping:
                 raise RuntimeError("Worker consumer or outbox unexpectedly stopped")
+        except Exception as exc:
+            self._fail(exc)
+            raise
         finally:
             fatal_wait.cancel()
             await asyncio.gather(fatal_wait, return_exceptions=True)
@@ -179,6 +184,8 @@ class AnalysisWorker:
     async def handle_command(self, envelope, ctx=None):
         if self._stopping:
             return
+        if self._fatal_error is not None:
+            raise self._fatal_error
         command_type = envelope.type.upper()
         if command_type not in {"START", "CANCEL"}:
             await self._commit_offset(ctx)
@@ -213,14 +220,14 @@ class AnalysisWorker:
     async def _handle_start_locked(self, envelope, ctx):
         receipt = await self._db(self.repository.accept_start, envelope)
         self._remember(envelope.job_id, envelope.message_id, ctx)
-        if self._stopping:
+        if self._stopping or self._fatal_error is not None:
             return
         if receipt.disposition in {"rejected", "canceled"}:
             await self._flush_job_locked(envelope.job_id)
             return
         if envelope.job_id not in self._active_tasks:
             job = await self._db(self.repository.get_job, envelope.job_id)
-            if self._stopping:
+            if self._stopping or self._fatal_error is not None:
                 return
             pending = [branch["transport_type"] for branch in job["branches"] if branch["status"] not in TERMINAL]
             if pending:
@@ -237,7 +244,7 @@ class AnalysisWorker:
     async def _run_single_transport_pipeline(self, job_id, transport, payload, token):
         command_id = self._source_commands[job_id]
         async with self._lock(job_id):
-            if self._stopping:
+            if self._stopping or self._fatal_error is not None:
                 return None
             started = await self._db(self.repository.start_branch, job_id, transport, command_id)
             if not started:
@@ -246,7 +253,7 @@ class AnalysisWorker:
         try:
             envelope = await run_blocking(calculate_result, self.analysis_service, job_id, transport, payload, token)
         except TaskCancelledException:
-            if self._stopping:
+            if self._stopping or self._fatal_error is not None:
                 return None  # Shutdown is not a user CANCEL; leave running work for redelivery.
             async with self._lock(job_id):
                 job = await self._db(self.repository.get_job, job_id)
@@ -255,18 +262,27 @@ class AnalysisWorker:
                 await self._flush_job_locked(job_id)
             return transport
         async with self._lock(job_id):
-            if self._stopping:
+            if self._stopping or self._fatal_error is not None:
                 return None
             await self._db(self.repository.complete_branch, envelope, command_id)
             await self._flush_job_locked(job_id)
         return transport
 
     async def _run_analysis_pipeline(self, job_id, payload, token):
+        async def guarded_pipeline(mode):
+            try:
+                return await self._run_single_transport_pipeline(job_id, mode, payload, token)
+            except Exception as exc:
+                # Signal fatal storage/commit errors before gather waits for a slow sibling.
+                self._fail(exc)
+                token.cancel()
+                raise
+
         try:
             results = await asyncio.gather(*[
-                self._run_single_transport_pipeline(job_id, mode, payload, token) for mode in payload.transports
+                guarded_pipeline(mode) for mode in payload.transports
             ], return_exceptions=True)
-            if self._stopping:
+            if self._stopping or self._fatal_error is not None:
                 return
             for result in results:
                 if isinstance(result, BaseException):
