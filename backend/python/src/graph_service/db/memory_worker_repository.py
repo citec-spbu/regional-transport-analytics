@@ -99,10 +99,12 @@ class MemoryWorkerRepository(WorkerRepository):
                 self.jobs, self.commands, self.branches, self.events = snapshot
                 raise
 
-    def pending_events(self, limit=100):
+    def pending_events(self, limit=100, after_sequence=0):
         if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
             raise ValueError("limit must be a positive integer")
+        if not isinstance(after_sequence, int) or isinstance(after_sequence, bool) or after_sequence < 0:
+            raise ValueError("after_sequence must be a nonnegative integer")
         with self.lock:
-            rows = sorted([e for e in self.events.values() if e["delivery_status"] == "pending"],
+            rows = sorted([e for e in self.events.values() if e["delivery_status"] == "pending" and e["sequence_no"] > after_sequence],
                           key=lambda e: e["sequence_no"])
             return [StoredEvent.from_row(row) for row in rows[:limit]]

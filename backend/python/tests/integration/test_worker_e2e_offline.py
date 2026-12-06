@@ -1,3 +1,4 @@
+from tests.identifiers import uuid_for
 import asyncio
 import os
 import unittest
@@ -44,8 +45,8 @@ class TestWorkerE2EOffline(unittest.IsolatedAsyncioTestCase):
         # Координаты тестовой территории (Кронштадт)
         # BBox: [59.9700, 29.7000, 60.0300, 29.8500]
         start_cmd = {
-            "message_id": "msg-e2e-kronshtadt-001",
-            "job_id": "job-kronshtadt-e2e",
+            "message_id": uuid_for("msg-e2e-kronshtadt-001"),
+            "job_id": uuid_for("job-kronshtadt-e2e"),
             "type": "START",
             "payload": {
                 "area": {
@@ -61,7 +62,7 @@ class TestWorkerE2EOffline(unittest.IsolatedAsyncioTestCase):
             with patch("graph_service.algorithms.road_network_service.execute_with_overpass_fallback") as mock_road_net, \
                  patch("graph_service.algorithms.facility_service.execute_with_overpass_fallback") as mock_fac_net:
 
-                await self.transport.put_test_command("analysis.commands", "job-kronshtadt-e2e", start_cmd)
+                await self.transport.put_test_command("analysis.commands", uuid_for("job-kronshtadt-e2e"), start_cmd)
 
                 # Ждем пока воркер обработает задачу
                 for _ in range(50):
@@ -78,13 +79,13 @@ class TestWorkerE2EOffline(unittest.IsolatedAsyncioTestCase):
 
         # 1. Проверяем промежуточный статус RUNNING
         key1, status_msg = sent[0]
-        self.assertEqual(key1, "job-kronshtadt-e2e")
+        self.assertEqual(key1, uuid_for("job-kronshtadt-e2e"))
         self.assertEqual(status_msg["type"], EventType.STATUS.value)
         self.assertEqual(status_msg["payload"]["status"], TaskStatus.RUNNING.value)
 
         # 2. Проверяем финальный RESULT
         key2, result_msg = sent[1]
-        self.assertEqual(key2, "job-kronshtadt-e2e")
+        self.assertEqual(key2, uuid_for("job-kronshtadt-e2e"))
         self.assertEqual(result_msg["type"], EventType.RESULT.value)
         result_payload = result_msg["payload"]
         self.assertEqual(result_payload["status"], TaskStatus.COMPLETED.value)
@@ -172,8 +173,8 @@ class TestWorkerE2EOffline(unittest.IsolatedAsyncioTestCase):
         worker_task = asyncio.create_task(self.worker.start())
 
         unknown_cmd = {
-            "message_id": "msg-e2e-unknown-001",
-            "job_id": "job-unknown-e2e",
+            "message_id": uuid_for("msg-e2e-unknown-001"),
+            "job_id": uuid_for("job-unknown-e2e"),
             "type": "START",
             "payload": {
                 "area": {
@@ -188,7 +189,7 @@ class TestWorkerE2EOffline(unittest.IsolatedAsyncioTestCase):
             with patch("graph_service.algorithms.road_network_service.execute_with_overpass_fallback") as mock_road_net, \
                  patch("graph_service.algorithms.facility_service.execute_with_overpass_fallback") as mock_fac_net:
 
-                await self.transport.put_test_command("analysis.commands", "job-unknown-e2e", unknown_cmd)
+                await self.transport.put_test_command("analysis.commands", uuid_for("job-unknown-e2e"), unknown_cmd)
 
                 for _ in range(30):
                     await asyncio.sleep(0.1)
@@ -203,7 +204,7 @@ class TestWorkerE2EOffline(unittest.IsolatedAsyncioTestCase):
         self.assertGreaterEqual(len(sent), 2)
 
         key2, result_msg = sent[1]
-        self.assertEqual(key2, "job-unknown-e2e")
+        self.assertEqual(key2, uuid_for("job-unknown-e2e"))
         self.assertEqual(result_msg["type"], EventType.RESULT.value)
         result_payload = result_msg["payload"]
         self.assertEqual(result_payload["status"], TaskStatus.FAILED.value)

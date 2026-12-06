@@ -116,12 +116,14 @@ class PostgresWorkerRepository(WorkerRepository):
             job = cursor.execute("SELECT * FROM worker.jobs WHERE job_id = %s FOR UPDATE", (job_id,)).fetchone()
             yield PostgresSession(cursor, job) if job is not None else None
 
-    def pending_events(self, limit=100):
+    def pending_events(self, limit=100, after_sequence=0):
         if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
             raise ValueError("limit must be a positive integer")
+        if not isinstance(after_sequence, int) or isinstance(after_sequence, bool) or after_sequence < 0:
+            raise ValueError("after_sequence must be a nonnegative integer")
         with self.pool.connection() as conn, conn.cursor(row_factory=dict_row) as cursor:
             rows = cursor.execute("""
-                SELECT * FROM worker.outgoing_events WHERE delivery_status = 'pending'
+                SELECT * FROM worker.outgoing_events WHERE delivery_status = 'pending' AND sequence_no > %s
                 ORDER BY sequence_no LIMIT %s
-            """, (limit,)).fetchall()
+            """, (after_sequence, limit)).fetchall()
             return [StoredEvent.from_row(row) for row in rows]

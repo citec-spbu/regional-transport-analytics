@@ -103,3 +103,21 @@ class TestPartitionOffsetTracker(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(r_p1)
         self.assertEqual(r_p1.partition, 1)
         self.assertEqual(r_p1.offset, 1)
+
+    async def test_candidate_remains_retryable_until_kafka_confirms(self):
+        ctx = MockMessageContext("topic-a", 0, 1)
+        await self.tracker.register_pending(ctx)
+        self.assertEqual(await self.tracker.mark_completed(ctx), ctx)
+        self.assertNotIn(("topic-a", 0), self.tracker._last_committed_offset)
+        self.assertEqual(await self.tracker.mark_completed(ctx), ctx)
+        await self.tracker.confirm_committed(ctx)
+        self.assertEqual(self.tracker._last_committed_offset["topic-a", 0], 1)
+        self.assertIsNone(await self.tracker.mark_completed(ctx))
+
+    async def test_observed_offset_gaps_are_not_unfinished_messages(self):
+        first = MockMessageContext("topic-a", 0, 1)
+        later = MockMessageContext("topic-a", 0, 4)
+        await self.tracker.register_pending(first)
+        await self.tracker.register_pending(later)
+        self.assertIsNone(await self.tracker.mark_completed(later))
+        self.assertEqual(await self.tracker.mark_completed(first), later)

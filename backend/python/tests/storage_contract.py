@@ -212,6 +212,7 @@ class WorkerStorageContract:
         events = repository.pending_events()
         assert [e.sequence_no for e in events] == sorted(e.sequence_no for e in events)
         assert repository.pending_events(1) == events[:1]
+        assert repository.pending_events(after_sequence=events[0].sequence_no) == events[1:]
         event = events[0]
         assert repository.record_send_error(event.job_id, event.message_id, "temporary broker failure")
         assert repository.pending_events()[0].message_id == event.message_id
