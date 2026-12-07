@@ -40,6 +40,17 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):
         await self.worker.stop()
 
+    async def _wait_for_results_and_commit(self, worker_task, result_count, timeout=5, offset=None):
+        # RESULT becomes visible before the asynchronous delivery mark and commit finish.
+        def ready():
+            results = [m for _, m in self.transport.get_sent_messages("analysis.results")
+                       if m.get("type") == EventType.RESULT.value]
+            committed = self.transport.get_committed_messages()
+            return (len(results) >= result_count and bool(committed)
+                    and (offset is None or any(c.offset >= offset for c in committed)))
+
+        await wait_until(ready, task=worker_task, timeout=timeout)
+
     def _create_mock_road_response(self) -> AnalysisResponse:
         """Создает валидный тестовый результат автомобильного графа."""
         road_graph = nx.MultiDiGraph()
@@ -116,14 +127,7 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
                 "analysis.commands", uuid_for("job-multi-streaming-001"), start_cmd
             )
 
-            # Публикация RESULT видна раньше, чем завершаются запись sent и commit.
-            # Ждём оба результата и подтверждение команды, не полагаясь на тайминг.
-            def results_and_commit_ready():
-                sent = self.transport.get_sent_messages("analysis.results")
-                result_count = sum(1 for _, m in sent if m.get("type") == EventType.RESULT.value)
-                return result_count >= 2 and len(self.transport.get_committed_messages()) >= 1
-
-            await wait_until(results_and_commit_ready, task=worker_task, timeout=5)
+            await self._wait_for_results_and_commit(worker_task, result_count=2)
 
         sent_messages = [m for _, m in self.transport.get_sent_messages("analysis.results")]
 
@@ -205,19 +209,32 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
                 )
             return original_run_analysis(req, token)
 
+        commit_started = asyncio.Event()
+        allow_commit = asyncio.Event()
+        original_commit = self.transport.commit
+
+        async def gated_commit(context=None):
+            commit_started.set()
+            await allow_commit.wait()
+            await original_commit(context)
+
         with patch.object(self.worker.analysis_service, "run_analysis", side_effect=side_effect_failure), \
-             patch.object(config, "osm_offline_mode", True):
+             patch.object(config, "osm_offline_mode", True), \
+             patch.object(self.transport, "commit", side_effect=gated_commit):
 
             await self.transport.put_test_command(
                 "analysis.commands", uuid_for("job-multi-failure-isolation"), start_cmd
             )
 
-            for _ in range(50):
-                await asyncio.sleep(0.1)
-                sent = self.transport.get_sent_messages("analysis.results")
-                result_count = sum(1 for _, m in sent if m.get("type") == EventType.RESULT.value)
-                if result_count >= 2:
-                    break
+            try:
+                await wait_until(commit_started.is_set, task=worker_task, timeout=5)
+                results_before_ack = [m for _, m in self.transport.get_sent_messages("analysis.results")
+                                      if m.get("type") == EventType.RESULT.value]
+                self.assertEqual(len(results_before_ack), 2)
+                self.assertEqual(self.transport.get_committed_messages(), [])
+            finally:
+                allow_commit.set()
+            await self._wait_for_results_and_commit(worker_task, result_count=2)
 
         sent_messages = [m for _, m in self.transport.get_sent_messages("analysis.results")]
         results = [m for m in sent_messages if m.get("type") == EventType.RESULT.value]
@@ -433,14 +450,7 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
                 "analysis.commands", uuid_for("job-retry-success"), start_cmd
             )
 
-            for _ in range(40):
-                await asyncio.sleep(0.1)
-                sent = [
-                    m for _, m in self.transport.get_sent_messages("analysis.results")
-                    if m.get("type") == EventType.RESULT.value
-                ]
-                if len(sent) >= 1:
-                    break
+            await self._wait_for_results_and_commit(worker_task, result_count=1, timeout=4)
 
         self.assertGreaterEqual(attempt_counter["count"], 2, "Должен был сработать повтор отправки")
         sent_results = [
@@ -525,16 +535,8 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
             # Разблокируем медленную задачу
             slow_event.set()
 
-            # Ждем завершения медленной задачи
-            for _ in range(40):
-                await asyncio.sleep(0.1)
-                sent_slow = [
-                    m for _, m in self.transport.get_sent_messages("analysis.results")
-                    if m.get("job_id") == uuid_for("job-slow") and m.get("type") == EventType.RESULT.value
-                ]
-                if len(sent_slow) >= 1:
-                    await asyncio.sleep(0.1)
-                    break
+            # Ждём и результаты, и фактический commit до offset 2.
+            await self._wait_for_results_and_commit(worker_task, result_count=2, timeout=4, offset=2)
 
             # Теперь обе задачи завершены: оффсет должен быть закоммичен вплоть до оффсета 2
             committed_final = self.transport.get_committed_messages()
