@@ -1,4 +1,5 @@
 from tests.identifiers import uuid_for
+from tests.worker_storage_support import wait_until
 import asyncio
 import unittest
 from unittest.mock import patch, MagicMock
@@ -115,13 +116,14 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
                 "analysis.commands", uuid_for("job-multi-streaming-001"), start_cmd
             )
 
-            # Ожидаем завершения обоих расчетов
-            for _ in range(50):
-                await asyncio.sleep(0.1)
+            # Публикация RESULT видна раньше, чем завершаются запись sent и commit.
+            # Ждём оба результата и подтверждение команды, не полагаясь на тайминг.
+            def results_and_commit_ready():
                 sent = self.transport.get_sent_messages("analysis.results")
                 result_count = sum(1 for _, m in sent if m.get("type") == EventType.RESULT.value)
-                if result_count >= 2:
-                    break
+                return result_count >= 2 and len(self.transport.get_committed_messages()) >= 1
+
+            await wait_until(results_and_commit_ready, task=worker_task, timeout=5)
 
         sent_messages = [m for _, m in self.transport.get_sent_messages("analysis.results")]
 
