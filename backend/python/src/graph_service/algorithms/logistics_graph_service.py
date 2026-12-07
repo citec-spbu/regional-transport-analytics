@@ -689,6 +689,8 @@ class LogisticsGraphService:
                     snap_distance_m=n.get("snap_distance_m"),
                     access_nodes=n.get("access_nodes", []),
                     is_isolated=bool(n.get("is_isolated", False)),
+                    isolation_reason=n.get("isolation_reason"),
+                    snap_kind=n.get("snap_kind"),
                 )
 
         # 2. Если маршруты не переданы извне, рассчитываем их
@@ -771,6 +773,35 @@ class LogisticsGraphService:
                     }
                 connectors_to_add[c_in_key]["routes_count"] += 1
 
+        # Привязка к дороге существует независимо от маршрутов между складами.
+        # Для объектов без найденных маршрутов сохраняем основной подъезд.
+        # Не добавляем альтернативные точки привязки: они могли бы соединить
+        # несвязанные участки дорог через склад.
+        for w_id, w in warehouses.items():
+            anchor = w.nearest_osm_node
+            if w_id in connected_warehouses or w.is_isolated or anchor not in road_graph:
+                continue
+            if road_graph.degree(anchor) == 0:
+                continue
+            used_road_nodes.add(anchor)
+            length_m = w.snap_distance_m
+            if length_m is None:
+                anchor_data = road_graph.nodes[anchor]
+                length_m = ox.distance.great_circle(
+                    w.latitude, w.longitude, anchor_data["y"], anchor_data["x"],
+                )
+            for src, dst, key, direction in (
+                (w_id, str(anchor), "access_out", "origin_to_road"),
+                (str(anchor), w_id, "access_in", "road_to_dest"),
+            ):
+                connectors_to_add[(src, dst, key)] = {
+                    "length_m": length_m,
+                    "warehouse_id": w_id,
+                    "road_node_id": str(anchor),
+                    "direction": direction,
+                    "routes_count": 0,
+                }
+
         # 4. Добавляем склады в граф (включая изолированные с фиксацией причины)
         for w_id, w in warehouses.items():
             is_isolated = (w_id not in connected_warehouses) or bool(w.is_isolated)
@@ -789,7 +820,9 @@ class LogisticsGraphService:
                 is_isolated=is_isolated,
                 isolation_reason=isolation_reason if is_isolated else None,
                 snap_distance_m=w.snap_distance_m if w.snap_distance_m is not None else 0.0,
-                snap_kind=getattr(w, "snap_kind", None) or ("unconnected" if is_isolated else "osm_node"),
+                snap_kind=getattr(w, "snap_kind", None) or (
+                    "osm_node" if w.nearest_osm_node in road_graph and not w.is_isolated else "unconnected"
+                ),
                 nearest_osm_node=w.nearest_osm_node,
                 region_ids=",".join(w.region_ids) if isinstance(w.region_ids, list) else str(w.region_ids),
             )
