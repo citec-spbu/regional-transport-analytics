@@ -1,4 +1,5 @@
 import os
+from math import isfinite
 from dataclasses import dataclass, field
 from typing import List
 
@@ -51,6 +52,24 @@ class StorageSettings:
         return self.dsn
 
 
+@dataclass(frozen=True)
+class FacilitySelectionSettings:
+    detailed_max_area_km2: float = field(default_factory=lambda: float(os.getenv("SELECTION_DETAILED_MAX_AREA_KM2", "100")))
+    regional_max_area_km2: float = field(default_factory=lambda: float(os.getenv("SELECTION_REGIONAL_MAX_AREA_KM2", "1000")))
+    regional_min_warehouse_m2: float = field(default_factory=lambda: float(os.getenv("SELECTION_REGIONAL_MIN_WAREHOUSE_M2", "10000")))
+    coarse_min_warehouse_m2: float = field(default_factory=lambda: float(os.getenv("SELECTION_COARSE_MIN_WAREHOUSE_M2", "30000")))
+
+    def __post_init__(self):
+        values = (self.detailed_max_area_km2, self.regional_max_area_km2,
+                  self.regional_min_warehouse_m2, self.coarse_min_warehouse_m2)
+        if any(not isfinite(value) or value <= 0 for value in values):
+            raise ValueError("Facility selection thresholds must be finite and positive")
+        if self.detailed_max_area_km2 >= self.regional_max_area_km2:
+            raise ValueError("Detailed area threshold must be less than regional threshold")
+        if self.regional_min_warehouse_m2 > self.coarse_min_warehouse_m2:
+            raise ValueError("Regional warehouse threshold must not exceed coarse threshold")
+
+
 @dataclass
 class ServiceConfig:
     data_dir: str = os.getenv("DATA_DIR", "data")
@@ -65,6 +84,7 @@ class ServiceConfig:
     overpass: OverpassSettings = field(default_factory=OverpassSettings)
     kafka: KafkaSettings = field(default_factory=KafkaSettings)
     storage: StorageSettings = field(default_factory=StorageSettings)
+    facility_selection: FacilitySelectionSettings = field(default_factory=FacilitySelectionSettings)
 
 
 config = ServiceConfig()

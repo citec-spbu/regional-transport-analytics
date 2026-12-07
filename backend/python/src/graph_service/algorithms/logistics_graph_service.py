@@ -703,6 +703,7 @@ class LogisticsGraphService:
 
         route_graph = nx.MultiDiGraph()
         route_graph.graph["crs"] = "epsg:4326"
+        route_graph.graph["transport_mode"] = "road"
         route_graph.graph["routes"] = [r.to_dict() for r in routes]
         route_graph.graph["total_routes"] = len(routes)
         route_graph.graph["found_routes"] = sum(1 for r in routes if r.status == RouteStatus.FOUND.value)
