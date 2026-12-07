@@ -7,3 +7,6 @@ PM-research/
 **/bin/
 **/coverage.out
 .vscode
+
+# Local benchmark snapshots and results
+/data/benchmarks/
