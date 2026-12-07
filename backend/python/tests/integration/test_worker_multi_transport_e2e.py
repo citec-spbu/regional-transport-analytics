@@ -1,3 +1,4 @@
+from tests.identifiers import uuid_for
 import asyncio
 import unittest
 from unittest.mock import patch, MagicMock
@@ -78,8 +79,8 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
         worker_task = asyncio.create_task(self.worker.start())
 
         start_cmd = {
-            "message_id": "msg-multi-001",
-            "job_id": "job-multi-streaming-001",
+            "message_id": uuid_for("msg-multi-001"),
+            "job_id": uuid_for("job-multi-streaming-001"),
             "type": "START",
             "payload": {
                 "area": {
@@ -111,7 +112,7 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
              patch.object(config, "osm_offline_mode", True):
 
             await self.transport.put_test_command(
-                "analysis.commands", "job-multi-streaming-001", start_cmd
+                "analysis.commands", uuid_for("job-multi-streaming-001"), start_cmd
             )
 
             # Ожидаем завершения обоих расчетов
@@ -146,7 +147,7 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
 
         # Проверяем дорожный результат
         road_res = results_by_transport["road"]
-        self.assertEqual(road_res["job_id"], "job-multi-streaming-001")
+        self.assertEqual(road_res["job_id"], uuid_for("job-multi-streaming-001"))
         self.assertEqual(road_res["payload"]["status"], TaskStatus.COMPLETED.value)
         self.assertGreater(len(road_res["payload"]["graph"]["nodes"]), 0)
         road_metric_names = {m["name"] for m in road_res["payload"]["metrics"]}
@@ -154,7 +155,7 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
 
         # Проверяем железнодорожный результат (на оффлайн фикстурах Шушар)
         rail_res = results_by_transport["rail"]
-        self.assertEqual(rail_res["job_id"], "job-multi-streaming-001")
+        self.assertEqual(rail_res["job_id"], uuid_for("job-multi-streaming-001"))
         self.assertEqual(rail_res["payload"]["status"], TaskStatus.COMPLETED.value)
         self.assertGreater(len(rail_res["payload"]["graph"]["nodes"]), 0)
         rail_metric_names = {m["name"] for m in rail_res["payload"]["metrics"]}
@@ -180,8 +181,8 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
         worker_task = asyncio.create_task(self.worker.start())
 
         start_cmd = {
-            "message_id": "msg-multi-fail-001",
-            "job_id": "job-multi-failure-isolation",
+            "message_id": uuid_for("msg-multi-fail-001"),
+            "job_id": uuid_for("job-multi-failure-isolation"),
             "type": "START",
             "payload": {
                 "area": {
@@ -206,7 +207,7 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
              patch.object(config, "osm_offline_mode", True):
 
             await self.transport.put_test_command(
-                "analysis.commands", "job-multi-failure-isolation", start_cmd
+                "analysis.commands", uuid_for("job-multi-failure-isolation"), start_cmd
             )
 
             for _ in range(50):
@@ -242,13 +243,13 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
     async def test_multi_transport_cancellation(self):
         """
         Проверяет отмену нескольких параллельных подзадач при получении команды CANCEL:
-        каждая подзадача останавливается и отправляет STATUS: canceled со своим transport_type.
+        обе ветки отменяются, публикуется одно сохранённое событие отмены всей задачи.
         """
         worker_task = asyncio.create_task(self.worker.start())
 
         start_cmd = {
-            "message_id": "msg-multi-cancel-001",
-            "job_id": "job-multi-cancel-e2e",
+            "message_id": uuid_for("msg-multi-cancel-001"),
+            "job_id": uuid_for("job-multi-cancel-e2e"),
             "type": "START",
             "payload": {
                 "area": {
@@ -260,8 +261,8 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
         }
 
         cancel_cmd = {
-            "message_id": "msg-multi-cancel-002",
-            "job_id": "job-multi-cancel-e2e",
+            "message_id": uuid_for("msg-multi-cancel-002"),
+            "job_id": uuid_for("job-multi-cancel-e2e"),
             "type": "CANCEL",
             "payload": {},
         }
@@ -277,7 +278,7 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
 
         with patch.object(self.worker.analysis_service, "run_analysis", side_effect=slow_analysis):
             await self.transport.put_test_command(
-                "analysis.commands", "job-multi-cancel-e2e", start_cmd
+                "analysis.commands", uuid_for("job-multi-cancel-e2e"), start_cmd
             )
 
             # Даем воркеру начать вычисления
@@ -285,7 +286,7 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
 
             # Посылаем CANCEL
             await self.transport.put_test_command(
-                "analysis.commands", "job-multi-cancel-e2e", cancel_cmd
+                "analysis.commands", uuid_for("job-multi-cancel-e2e"), cancel_cmd
             )
 
             # Ждем обработки отмены
@@ -296,7 +297,7 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
                     1 for _, m in sent
                     if m.get("type") == EventType.STATUS.value and m.get("payload", {}).get("status") == TaskStatus.CANCELED.value
                 )
-                if canceled_count >= 2:
+                if canceled_count >= 1:
                     break
 
         sent_messages = [m for _, m in self.transport.get_sent_messages("analysis.results")]
@@ -304,10 +305,11 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
             m for m in sent_messages
             if m.get("type") == EventType.STATUS.value and m.get("payload", {}).get("status") == TaskStatus.CANCELED.value
         ]
-        canceled_transports = {m.get("transport_type") for m in canceled_statuses}
-
-        self.assertIn("road", canceled_transports)
-        self.assertIn("rail", canceled_transports)
+        self.assertEqual(len(canceled_statuses), 1)
+        self.assertIsNone(canceled_statuses[0].get("transport_type"))
+        job = self.worker.repository.get_job(start_cmd["job_id"])
+        self.assertEqual({b["transport_type"]: b["status"] for b in job["branches"]},
+                         {"road": "canceled", "rail": "canceled"})
 
         await self.worker.stop()
         worker_task.cancel()
@@ -322,8 +324,8 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
         worker_task = asyncio.create_task(self.worker.start())
 
         start_cmd = {
-            "message_id": "msg-multi-publish-fail-001",
-            "job_id": "job-multi-publish-fail",
+            "message_id": uuid_for("msg-multi-publish-fail-001"),
+            "job_id": uuid_for("job-multi-publish-fail"),
             "type": "START",
             "payload": {
                 "area": {
@@ -346,7 +348,7 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
              patch.object(self.worker.producer, "send_event", side_effect=failing_send_event):
 
             await self.transport.put_test_command(
-                "analysis.commands", "job-multi-publish-fail", start_cmd
+                "analysis.commands", uuid_for("job-multi-publish-fail"), start_cmd
             )
 
             # Ждем завершения подзадач
@@ -359,6 +361,12 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
                 if len(results) >= 1:
                     await asyncio.sleep(0.2)
                     break
+
+            # Inspect while the broker failure is still active; restoration may retry immediately.
+            self.assertEqual(len(self.transport.get_committed_messages()), 0)
+            self.assertFalse(any(m["type"] == "RESULT" and m.get("transport_type") == "road"
+                                 for _, m in self.transport.get_sent_messages("analysis.results")))
+            await self.worker.stop()
 
         # Проверяем:
         # 1. Ж/Д результат успешно опубликован в Kafka
@@ -396,8 +404,8 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
         worker_task = asyncio.create_task(self.worker.start())
 
         start_cmd = {
-            "message_id": "msg-retry-test-001",
-            "job_id": "job-retry-success",
+            "message_id": uuid_for("msg-retry-test-001"),
+            "job_id": uuid_for("job-retry-success"),
             "type": "START",
             "payload": {
                 "area": {
@@ -420,7 +428,7 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
 
         with patch.object(self.worker.producer, "send_event", side_effect=flaky_send_event):
             await self.transport.put_test_command(
-                "analysis.commands", "job-retry-success", start_cmd
+                "analysis.commands", uuid_for("job-retry-success"), start_cmd
             )
 
             for _ in range(40):
@@ -454,8 +462,8 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
         worker_task = asyncio.create_task(self.worker.start())
 
         start_cmd_1 = {
-            "message_id": "msg-job-slow-001",
-            "job_id": "job-slow",
+            "message_id": uuid_for("msg-job-slow-001"),
+            "job_id": uuid_for("job-slow"),
             "type": "START",
             "payload": {
                 "area": {
@@ -467,8 +475,8 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
         }
 
         start_cmd_2 = {
-            "message_id": "msg-job-fast-002",
-            "job_id": "job-fast",
+            "message_id": uuid_for("msg-job-fast-002"),
+            "job_id": uuid_for("job-fast"),
             "type": "START",
             "payload": {
                 "area": {
@@ -483,22 +491,22 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
         original_single_pipeline = self.worker._run_single_transport_pipeline
 
         async def controlled_pipeline(job_id, transport, payload, token):
-            if job_id == "job-slow":
+            if job_id == uuid_for("job-slow"):
                 await slow_event.wait()
             return await original_single_pipeline(job_id, transport, payload, token)
 
         with patch.object(self.worker, "_run_single_transport_pipeline", side_effect=controlled_pipeline):
             # Отправляем задачу 1 (получит offset 1)
-            await self.transport.put_test_command("analysis.commands", "job-slow", start_cmd_1)
+            await self.transport.put_test_command("analysis.commands", uuid_for("job-slow"), start_cmd_1)
             # Отправляем задачу 2 (получит offset 2)
-            await self.transport.put_test_command("analysis.commands", "job-fast", start_cmd_2)
+            await self.transport.put_test_command("analysis.commands", uuid_for("job-fast"), start_cmd_2)
 
             # Ждем завершения быстрой задачи job-fast
             for _ in range(40):
                 await asyncio.sleep(0.1)
                 sent_fast = [
                     m for _, m in self.transport.get_sent_messages("analysis.results")
-                    if m.get("job_id") == "job-fast" and m.get("type") == EventType.RESULT.value
+                    if m.get("job_id") == uuid_for("job-fast") and m.get("type") == EventType.RESULT.value
                 ]
                 if len(sent_fast) >= 1:
                     break
@@ -520,7 +528,7 @@ class TestWorkerMultiTransportE2E(unittest.IsolatedAsyncioTestCase):
                 await asyncio.sleep(0.1)
                 sent_slow = [
                     m for _, m in self.transport.get_sent_messages("analysis.results")
-                    if m.get("job_id") == "job-slow" and m.get("type") == EventType.RESULT.value
+                    if m.get("job_id") == uuid_for("job-slow") and m.get("type") == EventType.RESULT.value
                 ]
                 if len(sent_slow) >= 1:
                     await asyncio.sleep(0.1)

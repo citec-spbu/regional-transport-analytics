@@ -7,6 +7,7 @@ import osmnx as ox
 
 from graph_service.config import config
 from graph_service.domain.errors import OSMUnavailableError
+from graph_service.domain.osm import validate_overpass_response
 
 # Список проверенных публичных глобальных зеркал Overpass API в порядке приоритета
 OVERPASS_MIRRORS: List[str] = config.overpass.mirrors
@@ -62,8 +63,7 @@ def query_overpass_json(query: str) -> Dict[str, Any]:
             )
             with urllib.request.urlopen(req, timeout=config.overpass.requests_timeout_sec) as resp:
                 data = json.load(resp)
-            if not isinstance(data.get("elements"), list):
-                raise ValueError("Некорректный ответ Overpass (поле 'elements' отсутствует или повреждено)")
+            validate_overpass_response(data)
             return data
         except Exception as err:
             last_error = err

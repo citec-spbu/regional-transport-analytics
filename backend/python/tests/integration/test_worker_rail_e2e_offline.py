@@ -1,3 +1,4 @@
+from tests.identifiers import uuid_for
 import asyncio
 import unittest
 from unittest.mock import patch
@@ -46,8 +47,8 @@ class TestWorkerRailE2EOffline(unittest.IsolatedAsyncioTestCase):
 
         # BBOX Шушар: [30.385, 59.795, 30.441, 59.824]
         start_cmd = {
-            "message_id": "msg-rail-e2e-shushary-001",
-            "job_id": "job-rail-shushary-e2e",
+            "message_id": uuid_for("msg-rail-e2e-shushary-001"),
+            "job_id": uuid_for("job-rail-shushary-e2e"),
             "type": "START",
             "payload": {
                 "area": {
@@ -61,7 +62,7 @@ class TestWorkerRailE2EOffline(unittest.IsolatedAsyncioTestCase):
         with patch.object(config, "osm_offline_mode", True):
             # Мокаем сетевой запрос к Overpass для гарантии 0 сетевых вызовов
             with patch("graph_service.algorithms.rail_network_service.query_overpass_json") as mock_overpass:
-                await self.transport.put_test_command("analysis.commands", "job-rail-shushary-e2e", start_cmd)
+                await self.transport.put_test_command("analysis.commands", uuid_for("job-rail-shushary-e2e"), start_cmd)
 
                 # Ожидаем обработку задачи воркером
                 for _ in range(50):
@@ -77,14 +78,14 @@ class TestWorkerRailE2EOffline(unittest.IsolatedAsyncioTestCase):
 
         # 1. Проверяем промежуточный статус RUNNING
         key1, status_msg = sent[0]
-        self.assertEqual(key1, "job-rail-shushary-e2e")
+        self.assertEqual(key1, uuid_for("job-rail-shushary-e2e"))
         self.assertEqual(status_msg["type"], EventType.STATUS.value)
         self.assertEqual(status_msg.get("transport_type"), "rail")
         self.assertEqual(status_msg["payload"]["status"], TaskStatus.RUNNING.value)
 
         # 2. Проверяем финальный RESULT
         key2, result_msg = sent[1]
-        self.assertEqual(key2, "job-rail-shushary-e2e")
+        self.assertEqual(key2, uuid_for("job-rail-shushary-e2e"))
         self.assertEqual(result_msg["type"], EventType.RESULT.value)
         self.assertEqual(result_msg.get("transport_type"), "rail")
         result_payload = result_msg["payload"]
@@ -169,8 +170,8 @@ class TestWorkerRailE2EOffline(unittest.IsolatedAsyncioTestCase):
         worker_task = asyncio.create_task(self.worker.start())
 
         unknown_cmd = {
-            "message_id": "msg-rail-unknown-001",
-            "job_id": "job-rail-unknown-e2e",
+            "message_id": uuid_for("msg-rail-unknown-001"),
+            "job_id": uuid_for("job-rail-unknown-e2e"),
             "type": "START",
             "payload": {
                 "area": {
@@ -182,7 +183,7 @@ class TestWorkerRailE2EOffline(unittest.IsolatedAsyncioTestCase):
         }
 
         with patch.object(config, "osm_offline_mode", True):
-            await self.transport.put_test_command("analysis.commands", "job-rail-unknown-e2e", unknown_cmd)
+            await self.transport.put_test_command("analysis.commands", uuid_for("job-rail-unknown-e2e"), unknown_cmd)
 
             for _ in range(30):
                 await asyncio.sleep(0.1)
@@ -208,8 +209,8 @@ class TestWorkerRailE2EOffline(unittest.IsolatedAsyncioTestCase):
         worker_task = asyncio.create_task(self.worker.start())
 
         mixed_cmd = {
-            "message_id": "msg-rail-mixed-001",
-            "job_id": "job-rail-mixed-e2e",
+            "message_id": uuid_for("msg-rail-mixed-001"),
+            "job_id": uuid_for("job-rail-mixed-e2e"),
             "type": "START",
             "payload": {
                 "area": {
@@ -220,7 +221,7 @@ class TestWorkerRailE2EOffline(unittest.IsolatedAsyncioTestCase):
             },
         }
 
-        await self.transport.put_test_command("analysis.commands", "job-rail-mixed-e2e", mixed_cmd)
+        await self.transport.put_test_command("analysis.commands", uuid_for("job-rail-mixed-e2e"), mixed_cmd)
 
         for _ in range(30):
             await asyncio.sleep(0.1)
@@ -250,8 +251,8 @@ class TestWorkerRailE2EOffline(unittest.IsolatedAsyncioTestCase):
         worker_task = asyncio.create_task(self.worker.start())
 
         start_cmd = {
-            "message_id": "msg-rail-stations-001",
-            "job_id": "job-rail-stations-connected",
+            "message_id": uuid_for("msg-rail-stations-001"),
+            "job_id": uuid_for("job-rail-stations-connected"),
             "type": "START",
             "payload": {
                 "area": {
@@ -279,7 +280,7 @@ class TestWorkerRailE2EOffline(unittest.IsolatedAsyncioTestCase):
         }
 
         with patch.object(config, "osm_offline_mode", True):
-            await self.transport.put_test_command("analysis.commands", "job-rail-stations-connected", start_cmd)
+            await self.transport.put_test_command("analysis.commands", uuid_for("job-rail-stations-connected"), start_cmd)
 
             for _ in range(50):
                 await asyncio.sleep(0.1)
@@ -342,9 +343,9 @@ class TestWorkerRailE2EOffline(unittest.IsolatedAsyncioTestCase):
         """
         worker_task = asyncio.create_task(self.worker.start())
 
-        job_id = "job-rail-cancel-after-completed"
+        job_id = uuid_for("job-rail-cancel-after-completed")
         start_cmd = {
-            "message_id": "msg-start-001",
+            "message_id": uuid_for("msg-start-001"),
             "job_id": job_id,
             "type": "START",
             "payload": {
@@ -373,7 +374,7 @@ class TestWorkerRailE2EOffline(unittest.IsolatedAsyncioTestCase):
 
         # Теперь посылаем CANCEL уже после завершения
         cancel_cmd = {
-            "message_id": "msg-cancel-002",
+            "message_id": uuid_for("msg-cancel-002"),
             "job_id": job_id,
             "type": "CANCEL",
             "payload": {},
@@ -392,12 +393,13 @@ class TestWorkerRailE2EOffline(unittest.IsolatedAsyncioTestCase):
         key3, cancel_event = sent_after_cancel[2]
         self.assertEqual(key3, job_id)
         self.assertEqual(cancel_event["type"], EventType.STATUS.value)
-        self.assertEqual(cancel_event.get("transport_type"), "rail")
+        self.assertIsNone(cancel_event.get("transport_type"))
         self.assertEqual(cancel_event["payload"]["status"], TaskStatus.CANCELED.value)
 
-        # Проверяем, что в репозитории статус стал canceled
-        job_state = self.worker.repository.get_job_state(job_id)
-        self.assertEqual(job_state["status"], TaskStatus.CANCELED.value)
+        # Отмена задачи сохраняется отдельно от исторического исхода готовой ветки.
+        job_state = self.worker.repository.get_job(job_id)
+        self.assertIsNotNone(job_state["cancel_requested_at"])
+        self.assertEqual(job_state["branches"][0]["status"], TaskStatus.COMPLETED.value)
 
         await self.worker.stop()
         worker_task.cancel()

@@ -18,12 +18,20 @@ dependencies = [
     "requests>=2.31.0",
     "pytest>=8.0.0",
     "aiokafka>=0.12.0",
+    "psycopg[binary,pool]>=3.2,<4",
 ]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"graph_service.db" = ["migrations/*.sql"]
+
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
 pythonpath = ["src", "."]
+markers = [
+    "postgres: requires an isolated PostgreSQL database via WORKER_TEST_DATABASE_DSN",
+    "go_contract: opt-in real Go DTO/consumer validation via WORKER_RUN_GO_CONTRACT=1",
+]

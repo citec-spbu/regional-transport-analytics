@@ -1,3 +1,4 @@
+from tests.identifiers import uuid_for
 import asyncio
 import unittest
 import networkx as nx
@@ -69,8 +70,8 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
         worker_task = asyncio.create_task(self.worker.start())
 
         start_cmd = {
-            "message_id": "msg-start-001",
-            "job_id": "job-101",
+            "message_id": uuid_for("msg-start-001"),
+            "job_id": uuid_for("job-101"),
             "type": "START",
             "payload": {
                 "area": {
@@ -82,7 +83,7 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
         }
 
         # Отправляем команду
-        await self.transport.put_test_command("analysis.commands", "job-101", start_cmd)
+        await self.transport.put_test_command("analysis.commands", uuid_for("job-101"), start_cmd)
 
         # Ждем выполнения вычислений
         await asyncio.sleep(0.3)
@@ -92,13 +93,13 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
 
         # 1. Первое сообщение — STATUS: running
         key1, val1 = sent[0]
-        self.assertEqual(key1, "job-101")
+        self.assertEqual(key1, uuid_for("job-101"))
         self.assertEqual(val1["type"], EventType.STATUS.value)
         self.assertEqual(val1["payload"]["status"], TaskStatus.RUNNING.value)
 
         # 2. Второе сообщение — RESULT: completed
         key2, val2 = sent[1]
-        self.assertEqual(key2, "job-101")
+        self.assertEqual(key2, uuid_for("job-101"))
         self.assertEqual(val2["type"], EventType.RESULT.value)
         self.assertEqual(val2["payload"]["status"], TaskStatus.COMPLETED.value)
         self.assertIsNotNone(val2["payload"]["graph"])
@@ -114,8 +115,8 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
         worker_task = asyncio.create_task(self.worker.start())
 
         start_cmd = {
-            "message_id": "msg-trans-001",
-            "job_id": "job-unsupported",
+            "message_id": uuid_for("msg-trans-001"),
+            "job_id": uuid_for("job-unsupported"),
             "type": "START",
             "payload": {
                 "area": {
@@ -126,14 +127,14 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
             },
         }
 
-        await self.transport.put_test_command("analysis.commands", "job-unsupported", start_cmd)
+        await self.transport.put_test_command("analysis.commands", uuid_for("job-unsupported"), start_cmd)
         await asyncio.sleep(0.2)
 
         sent = self.transport.get_sent_messages("analysis.results")
         self.assertEqual(len(sent), 1)
 
         key, val = sent[0]
-        self.assertEqual(key, "job-unsupported")
+        self.assertEqual(key, uuid_for("job-unsupported"))
         self.assertEqual(val["type"], EventType.RESULT.value)
         self.assertEqual(val["payload"]["status"], TaskStatus.FAILED.value)
         self.assertEqual(val["payload"]["error"]["code"], ErrorCode.UNSUPPORTED_TRANSPORT.value)
@@ -150,8 +151,8 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
         worker_task = asyncio.create_task(worker.start())
 
         start_cmd = {
-            "message_id": "msg-cancel-start",
-            "job_id": "job-to-cancel",
+            "message_id": uuid_for("msg-cancel-start"),
+            "job_id": uuid_for("job-to-cancel"),
             "type": "START",
             "payload": {
                 "area": {
@@ -161,19 +162,19 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
                 "transports": ["road"],
             },
         }
-        await self.transport.put_test_command("analysis.commands", "job-to-cancel", start_cmd)
+        await self.transport.put_test_command("analysis.commands", uuid_for("job-to-cancel"), start_cmd)
 
         # Ждем старта
         await asyncio.sleep(0.1)
 
         # Отправляем CANCEL
         cancel_cmd = {
-            "message_id": "msg-cancel-req",
-            "job_id": "job-to-cancel",
+            "message_id": uuid_for("msg-cancel-req"),
+            "job_id": uuid_for("job-to-cancel"),
             "type": "CANCEL",
             "payload": {},
         }
-        await self.transport.put_test_command("analysis.commands", "job-to-cancel", cancel_cmd)
+        await self.transport.put_test_command("analysis.commands", uuid_for("job-to-cancel"), cancel_cmd)
 
         await asyncio.sleep(0.3)
 
@@ -189,8 +190,8 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
         worker_task = asyncio.create_task(self.worker.start())
 
         start_cmd = {
-            "message_id": "msg-idemp-001",
-            "job_id": "job-idemp",
+            "message_id": uuid_for("msg-idemp-001"),
+            "job_id": uuid_for("job-idemp"),
             "type": "START",
             "payload": {
                 "area": {
@@ -202,13 +203,13 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
         }
 
         # 1-й запуск
-        await self.transport.put_test_command("analysis.commands", "job-idemp", start_cmd)
+        await self.transport.put_test_command("analysis.commands", uuid_for("job-idemp"), start_cmd)
         await asyncio.sleep(0.2)
         count_first = len(self.transport.get_sent_messages("analysis.results"))
         self.assertEqual(count_first, 2)  # running + completed
 
         # 2-й запуск с тем же message_id
-        await self.transport.put_test_command("analysis.commands", "job-idemp", start_cmd)
+        await self.transport.put_test_command("analysis.commands", uuid_for("job-idemp"), start_cmd)
         await asyncio.sleep(0.1)
 
         sent = self.transport.get_sent_messages("analysis.results")
@@ -229,8 +230,8 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
         worker_task = asyncio.create_task(worker.start())
 
         start_cmd = {
-            "message_id": "msg-commit-001",
-            "job_id": "job-commit",
+            "message_id": uuid_for("msg-commit-001"),
+            "job_id": uuid_for("job-commit"),
             "type": "START",
             "payload": {
                 "area": {
@@ -241,7 +242,7 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
             },
         }
 
-        await self.transport.put_test_command("analysis.commands", "job-commit", start_cmd)
+        await self.transport.put_test_command("analysis.commands", uuid_for("job-commit"), start_cmd)
 
         # Сразу после запуска вычислений оффсет НЕ должен быть закоммичен
         await asyncio.sleep(0.1)
@@ -261,19 +262,19 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
 
     async def test_resilience_to_running_status_emit_failure(self):
         """Проверка Issue 2: сбой отправки running не оставляет задачу без вычисления."""
-        original_emit = self.worker._emit_status
+        original_emit = self.worker.producer.send_event
 
-        async def faulty_emit_status(job_id: str, status: str):
-            if status == TaskStatus.RUNNING.value:
+        async def faulty_emit_status(envelope):
+            if envelope.type == "STATUS" and envelope.payload["status"] == TaskStatus.RUNNING.value:
                 raise ConnectionError("Сбой сети при отправке промежуточного статуса running")
-            return await original_emit(job_id, status)
+            return await original_emit(envelope)
 
-        self.worker._emit_status = faulty_emit_status
+        self.worker.producer.send_event = faulty_emit_status
         worker_task = asyncio.create_task(self.worker.start())
 
         start_cmd = {
-            "message_id": "msg-resilience-001",
-            "job_id": "job-resilience",
+            "message_id": uuid_for("msg-resilience-001"),
+            "job_id": uuid_for("job-resilience"),
             "type": "START",
             "payload": {
                 "area": {
@@ -284,7 +285,7 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
             },
         }
 
-        await self.transport.put_test_command("analysis.commands", "job-resilience", start_cmd)
+        await self.transport.put_test_command("analysis.commands", uuid_for("job-resilience"), start_cmd)
         await asyncio.sleep(0.3)
 
         sent = self.transport.get_sent_messages("analysis.results")
@@ -301,15 +302,11 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
 
     async def test_retry_processed_message_without_saved_result(self):
         """Проверка Issue 2: если message_id был зафиксирован, но результат не был сохранен (падение), повтор не теряется."""
-        # Имитируем падение: message_id есть в репозитории, но результат пуст
-        self.worker.repository.mark_message_processed("msg-lost-001", "job-lost-101")
-        self.assertIsNone(self.worker.repository.get_saved_result("job-lost-101"))
-
         worker_task = asyncio.create_task(self.worker.start())
 
         start_cmd = {
-            "message_id": "msg-lost-001",
-            "job_id": "job-lost-101",
+            "message_id": uuid_for("msg-lost-001"),
+            "job_id": uuid_for("job-lost-101"),
             "type": "START",
             "payload": {
                 "area": {
@@ -321,7 +318,9 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
         }
 
         # Отправляем повтор команды
-        await self.transport.put_test_command("analysis.commands", "job-lost-101", start_cmd)
+        self.worker.repository.accept_start(KafkaEnvelope.from_dict(start_cmd))
+        self.assertEqual(self.worker.repository.get_events(start_cmd["job_id"]), [])
+        await self.transport.put_test_command("analysis.commands", uuid_for("job-lost-101"), start_cmd)
         await asyncio.sleep(0.3)
 
         sent = self.transport.get_sent_messages("analysis.results")
@@ -342,8 +341,8 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
 
         # 2. Сразу следом отправляем валидную команду START
         valid_cmd = {
-            "message_id": "msg-after-poison-001",
-            "job_id": "job-after-poison",
+            "message_id": uuid_for("msg-after-poison-001"),
+            "job_id": uuid_for("job-after-poison"),
             "type": "START",
             "payload": {
                 "area": {
@@ -353,7 +352,7 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
                 "transports": ["road"],
             },
         }
-        await self.transport.put_test_command("analysis.commands", "job-after-poison", valid_cmd)
+        await self.transport.put_test_command("analysis.commands", uuid_for("job-after-poison"), valid_cmd)
 
         # Ждем обработки обоих сообщений
         await asyncio.sleep(0.3)
@@ -364,7 +363,7 @@ class TestWorkerLifecycle(unittest.IsolatedAsyncioTestCase):
 
         # Проверяем, что валидная команда успешно выполнена (консьюмер не умер на битом JSON)
         sent = self.transport.get_sent_messages("analysis.results")
-        result_events = [v for k, v in sent if v["job_id"] == "job-after-poison" and v["type"] == EventType.RESULT.value]
+        result_events = [v for k, v in sent if v["job_id"] == uuid_for("job-after-poison") and v["type"] == EventType.RESULT.value]
         self.assertEqual(len(result_events), 1)
         self.assertEqual(result_events[0]["payload"]["status"], TaskStatus.COMPLETED.value)
 

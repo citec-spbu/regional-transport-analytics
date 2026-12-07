@@ -1,0 +1,12 @@
+# Merge with the root compose.yaml after bootstrap and migrations; no Go files change.
+services:
+  graph-service:
+    environment:
+      WORKER_STORAGE: postgres
+      WORKER_DATABASE_DSN: ${WORKER_CONTAINER_DATABASE_DSN:?Set WORKER_CONTAINER_DATABASE_DSN using host postgres}
+      PGPASSWORD: ${WORKER_DB_PASSWORD:?Set WORKER_DB_PASSWORD for the prepared worker role}
+      OSM_CACHE_BACKEND: ${OSM_CACHE_BACKEND:-postgres}
+      OSM_CACHE_TTL_SECONDS: ${OSM_CACHE_TTL_SECONDS:-604800}
+    depends_on:
+      postgres:
+        condition: service_healthy

@@ -27,6 +27,7 @@ from graph_service.algorithms.logistics_graph_service import LogisticsGraphServi
 from graph_service.algorithms.rail_network_service import RailNetworkService
 from graph_service.algorithms.rail_facility_service import RailFacilityService
 from graph_service.application.cancellation import CancellationToken, TaskCancelledException
+from graph_service.db.errors import OsmCacheStorageError
 
 
 class TerritoryAnalysisService:
@@ -36,8 +37,10 @@ class TerritoryAnalysisService:
     для вызова из Go-бэкенда или программных скриптов.
     """
 
-    def __init__(self, default_storage_dir: str = "data"):
+    def __init__(self, default_storage_dir: str = "data", osm_cache=None, osm_cache_ttl_seconds: int = 604800):
         self.default_storage_dir = default_storage_dir
+        self.osm_cache = osm_cache
+        self.osm_cache_ttl_seconds = osm_cache_ttl_seconds
 
     def run_analysis(
         self,
@@ -420,7 +423,10 @@ class TerritoryAnalysisService:
         storage_dir = request.output_dir or self.default_storage_dir
         os.makedirs(storage_dir, exist_ok=True)
 
-        rail_network_service = RailNetworkService(storage_dir=storage_dir)
+        rail_network_service = RailNetworkService(
+            storage_dir=storage_dir, osm_cache=self.osm_cache,
+            osm_cache_ttl_seconds=self.osm_cache_ttl_seconds,
+        )
         rail_facility_service = RailFacilityService(storage_dir=storage_dir)
 
         # 1. Валидация входных параметров территории
@@ -468,10 +474,14 @@ class TerritoryAnalysisService:
 
         # 2. Построение железнодорожной сети (Overpass / оффлайн-фикстуры)
         try:
+            raw_data = rail_network_service.fetch_data_from_bbox(request.bbox, refetch=request.refetch)
             G_geom, G_simple = rail_network_service.build_from_bbox(
                 bbox=request.bbox,
                 refetch=request.refetch,
+                raw_data=raw_data,
             )
+        except OsmCacheStorageError:
+            raise
         except OfflineDataNotFoundError as off_err:
             return AnalysisResponse(
                 status=AnalysisStatus.ERROR.value,
@@ -499,10 +509,8 @@ class TerritoryAnalysisService:
             cancellation_token.check_cancelled()
 
         # 3. Извлечение станций-кандидатов из загруженных элементов OSM
-        ways_dict, point_tags, objs_elements = rail_network_service.fetch_data_from_bbox(
-            bbox=request.bbox,
-            refetch=request.refetch,
-        )
+        # Reuse the same OSM snapshot for graph and stations, including refetch runs.
+        ways_dict, point_tags, objs_elements = raw_data
         candidates = rail_facility_service.extract_station_candidates(objs_elements)
 
         # Привязка подтвержденных станций-якорей (если переданы в request.facilities)

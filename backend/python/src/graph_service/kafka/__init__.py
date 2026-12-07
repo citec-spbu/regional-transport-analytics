@@ -20,8 +20,15 @@ from .schemas import (
 from .consumer import CommandConsumer
 from .producer import EventProducer
 from .transport import KafkaTransportInterface, MockKafkaTransport, AioKafkaTransport
-from .worker import AnalysisWorker, run_worker_async, run_worker_cli
 from .offset_tracker import PartitionOffsetTracker
+
+
+def __getattr__(name):
+    # DTO/repository imports must not eagerly import the worker back into themselves.
+    if name in {"AnalysisWorker", "run_worker_async", "run_worker_cli"}:
+        from . import worker
+        return getattr(worker, name)
+    raise AttributeError(name)
 
 __all__ = [
     "CommandType",

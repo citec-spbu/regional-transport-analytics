@@ -18,10 +18,12 @@ class CommandConsumer:
         transport: KafkaTransportInterface,
         topic: Optional[str] = None,
         offset_tracker: Optional[Any] = None,
+        complete_offset: Optional[Callable[..., Awaitable[None]]] = None,
     ):
         self.transport = transport
         self.topic = topic or config.kafka.commands_topic
         self.offset_tracker = offset_tracker
+        self.complete_offset = complete_offset
         self.running = False
 
     async def start(
@@ -64,10 +66,13 @@ class CommandConsumer:
                         f"[-] [Poison Pill] Ошибка разбора входящего сообщения Kafka: {parse_err}. "
                         f"Пропускаем битое сообщение и подтверждаем его оффсет."
                     )
-                    if tracker is not None:
+                    if self.complete_offset is not None:
+                        await self.complete_offset(ctx)
+                    elif tracker is not None:
                         committable = await tracker.mark_completed(ctx)
                         if committable is not None:
                             await self.transport.commit(committable)
+                            await tracker.confirm_committed(committable)
                     else:
                         await self.transport.commit(ctx)
                     continue
@@ -80,9 +85,11 @@ class CommandConsumer:
                     else:
                         await handler(envelope)
                 except Exception as handler_err:
-                    print(f"[-] Непредвиденная ошибка в обработчике команды: {handler_err}")
+                    print(f"[-] Ошибка обработчика команды: {type(handler_err).__name__}")
+                    raise
         except Exception as conn_err:
-            print(f"[-] Критическая ошибка соединения консьюмера Kafka: {conn_err}")
+            print(f"[-] Критическая ошибка консьюмера Kafka: {type(conn_err).__name__}")
+            raise
 
     async def stop(self) -> None:
         """

@@ -18,8 +18,9 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Запуск тестов (100% оффлайн)
-Все 100 тестов (юнит, интеграционные, валидация контрактов Kafka, расчет дорожных и железнодорожных метрик) выполняются изолированно без сетевых обращений за ~5.5 секунд:
+### 2. Локальные тесты
+Базовый набор использует фикстуры и моки без обращений к публичным серверам OSM.
+Для PostgreSQL-тестов нужна отдельная БД с именем `rta_worker_test_…` в `WORKER_TEST_DATABASE_DSN`: тесты очищают схему `worker`. Проверка контракта Go дополнительно включается через `WORKER_RUN_GO_CONTRACT=1` и требует Go toolchain.
 ```bash
 pytest tests/
 ```
@@ -197,3 +198,33 @@ src/graph_service/
 * `data/example_kafka_result_rail_completed.json` — результат железнодорожного анализа.
 * `data/example_rail_graph_response.json` — пример REST/RPC ответа ЖД графа для фронтенда.
 * `data/example_kafka_result_failed.json` — результат с ошибкой и кодом.
+
+## Подготовка PostgreSQL
+
+Kafka-воркер поддерживает `WORKER_STORAGE=memory` (по умолчанию) и
+`WORKER_STORAGE=postgres`. PostgreSQL-режим требует предварительной подготовки БД
+и не переключается на память при ошибке подключения.
+
+Команды выполняются из `backend/python` в активированном окружении. Для bootstrap
+задайте `WORKER_ADMIN_DATABASE_DSN` администратора существующей БД,
+`WORKER_DB_ROLE` (по умолчанию `graph_worker`) и `WORKER_DB_PASSWORD` для нового пользователя.
+Команда создаёт пользователя и схему `worker`; пароль существующего пользователя не меняет.
+После этого задайте `WORKER_DATABASE_DSN` для graph_worker и его пароль в `PGPASSWORD`.
+Пароль администратора для bootstrap можно передать через `PGPASSWORD` отдельно.
+
+```bash
+python -m graph_service.db bootstrap
+# Переключить WORKER_DATABASE_DSN и PGPASSWORD на пользователя graph_worker:
+python -m graph_service.db migrate
+python -m graph_service.db check
+```
+
+В Docker-сети адрес БД — `postgres:5432`, с хоста используется опубликованный порт.
+Для изолированной локальной БД предусмотрен `compose.postgres.yaml`; перед запуском
+нужно задать `WORKER_POSTGRES_ADMIN_PASSWORD`. Для основного стека используется
+`compose.worker-storage.yaml` вместе с корневым Compose после подготовки основной БД;
+нужны `WORKER_CONTAINER_DATABASE_DSN` и `WORKER_DB_PASSWORD`.
+
+`OSM_CACHE_BACKEND=postgres` включает кэш исходных железнодорожных данных с TTL
+`OSM_CACHE_TTL_SECONDS` (по умолчанию 604800 секунд). `--refetch` в CLI обновляет данные.
+В офлайн-режиме загрузчик использует фикстуры без обращений к кэшу и Overpass.
