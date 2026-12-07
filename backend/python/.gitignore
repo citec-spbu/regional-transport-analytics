@@ -4,11 +4,11 @@ __pycache__/
 cache/
 .DS_Store
 PM-research/
+docs/
 
 CONTEXT.md
 PYTHON_GRAPH_SERVICE_STRUCTURE.md
-docs/storage-baseline.md
-docs/local/
+python-storage-plan.md
 sprint*.md
 openapi.yaml
 arch.md
@@ -29,3 +29,5 @@ data/shushary_*
 *.png
 *.egg-info/
 
+# Local storage demonstration; do not commit
+/src/graph_service/db/demo.py
