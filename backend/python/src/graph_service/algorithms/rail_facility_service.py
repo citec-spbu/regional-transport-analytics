@@ -9,6 +9,7 @@ from graph_service.domain.models import (
     RailNodeKind,
     RailConnectionStatus,
 )
+from graph_service.domain.station_selection import StationSelectionPolicy
 
 
 class RailFacilityService:
@@ -23,6 +24,12 @@ class RailFacilityService:
     def __init__(self, storage_dir: str = "data"):
         self.storage_dir = storage_dir
         os.makedirs(self.storage_dir, exist_ok=True)
+        self.last_selection_summary: Dict[str, Any] = {}
+
+    def select_stations(self, facilities: List[RailFacility], policy: StationSelectionPolicy) -> List[RailFacility]:
+        selected, summary = policy.select(facilities)
+        self.last_selection_summary = summary
+        return selected
 
     @staticmethod
     def is_subway_station(tags: Dict[str, Any]) -> bool:
