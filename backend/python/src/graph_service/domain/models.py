@@ -53,6 +53,9 @@ class RailFacility:
     cargo_evidence: Optional[str] = None
     source_osm_ids: List[str] = field(default_factory=list)
     source_tags: Dict[str, Any] = field(default_factory=dict)
+    selection_role: str = "unknown"
+    importance_score: Optional[float] = None
+    selection_reason: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -65,6 +68,9 @@ class RailFacility:
             "cargo_status": self.cargo_status,
             "cargo_evidence": self.cargo_evidence,
             "source_osm_ids": list(self.source_osm_ids),
+            "selection_role": self.selection_role,
+            "importance_score": self.importance_score,
+            "selection_reason": self.selection_reason,
         }
 
 
