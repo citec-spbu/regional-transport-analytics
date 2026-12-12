@@ -11,63 +11,97 @@ import (
 	"path"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/peterstace/simplefeatures/geom"
 )
 
 func (u *Usecase) AddRegion(ctx context.Context, name, filePath string, collection dto.RegionFeatureCollection) (domain.Region, error) {
-	result := domain.Region{ID: uuid.New()}
 	name = path.Base(strings.ReplaceAll(strings.TrimSpace(name), "\\", "/"))
-	objectKey := domain.ObjectKey(result.ID.String() + "/" + name)
-	if name == "." || name == ".." || name == "/" || strings.ContainsRune(name, 0) || len(objectKey) > 1024 {
-		return domain.Region{}, domain.ErrInvalidRegionFile
+	if name == "." || name == ".." || name == "/" || strings.ContainsRune(name, 0) ||
+		!utf8.ValidString(name) || utf8.RuneCountInString(name) > 64 {
+		return domain.Region{}, domain.ErrInvalidRegionName
+	}
+	id, err := u.regionRepository.GetRegionIDByName(ctx, name)
+	if err == nil {
+		return domain.Region{ID: id}, domain.ErrRegionAlreadyExists
+	}
+	if !errors.Is(err, domain.ErrRegionNotFound) {
+		return domain.Region{}, err
 	}
 	boundary, err := buildRegionBoundary(ctx, collection)
 	if err != nil {
 		return domain.Region{}, err
 	}
-	result.Boundary = boundary
-
-	_, err = u.regionRepository.GetRegionInfo(ctx, result.ID)
-	if err == nil {
-		return domain.Region{}, fmt.Errorf("region ID already exists: %w", domain.ErrInternalDB)
-	}
-	if !errors.Is(err, domain.ErrRegionNotFound) {
-		return domain.Region{}, err
-	}
+	id = uuid.New()
+	objectKey := domain.ObjectKey(id.String() + "/" + name)
 	if err := u.minIO.FPutObject(ctx, objectKey, filePath); err != nil {
 		return domain.Region{}, err
 	}
-	if err := u.saveRegionInfo(ctx, result.ID, objectKey); err != nil {
+	writeErr := u.regionRepository.CreateRegionInfo(ctx, objectKey, name, id)
+	if errors.Is(writeErr, domain.ErrRegionAlreadyExists) {
+		u.removeRegionObject(ctx, id, objectKey)
+		existingID, lookupErr := u.regionRepository.GetRegionIDByName(ctx, name)
+		if lookupErr != nil {
+			return domain.Region{}, lookupErr
+		}
+		return domain.Region{ID: existingID}, writeErr
+	}
+	if err := u.confirmRegionWrite(ctx, id, objectKey, writeErr); err != nil {
 		return domain.Region{}, err
 	}
-	return result, nil
+	return domain.Region{ID: id, Boundary: boundary}, nil
 }
 
-func (u *Usecase) saveRegionInfo(ctx context.Context, regionID uuid.UUID, objectKey domain.ObjectKey) error {
-	createErr := u.regionRepository.CreateRegionInfo(ctx, objectKey, regionID)
-	if createErr == nil {
+func (u *Usecase) UpdateRegion(ctx context.Context, id uuid.UUID, filePath string, collection dto.RegionFeatureCollection) (domain.Region, error) {
+	oldKey, err := u.regionRepository.GetRegionInfo(ctx, id)
+	if err != nil {
+		return domain.Region{}, err
+	}
+	boundary, err := buildRegionBoundary(ctx, collection)
+	if err != nil {
+		return domain.Region{}, err
+	}
+	newKey := domain.ObjectKey(id.String() + "/" + uuid.NewString() + ".geojson")
+	if err := u.minIO.FPutObject(ctx, newKey, filePath); err != nil {
+		return domain.Region{}, err
+	}
+	writeErr := u.regionRepository.UpdateRegionKey(ctx, id, oldKey, newKey)
+	if err := u.confirmRegionWrite(ctx, id, newKey, writeErr); err != nil {
+		return domain.Region{}, err
+	}
+	u.removeRegionObject(ctx, id, oldKey)
+	return domain.Region{ID: id, Boundary: boundary}, nil
+}
+
+func (u *Usecase) removeRegionObject(ctx context.Context, id uuid.UUID, key domain.ObjectKey) {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+	defer cancel()
+	if err := u.minIO.RemoveObject(cleanupCtx, key); err != nil {
+		u.logger.ErrorContext(cleanupCtx, "failed to remove unused region object",
+			"region_id", id, "object_key", key, "error", err)
+	}
+}
+
+func (u *Usecase) confirmRegionWrite(ctx context.Context, regionID uuid.UUID, objectKey domain.ObjectKey, writeErr error) error {
+	if writeErr == nil {
 		return nil
 	}
-
+	if errors.Is(writeErr, domain.ErrRegionConflict) || errors.Is(writeErr, domain.ErrRegionWriteRejected) {
+		u.removeRegionObject(ctx, regionID, objectKey)
+		return writeErr
+	}
+	// После потери соединения запись могла уже зафиксироваться.
 	recoveryCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 	defer cancel()
 	storedKey, checkErr := u.regionRepository.GetRegionInfo(recoveryCtx, regionID)
 	if checkErr == nil && storedKey == objectKey {
 		return nil
 	}
-	if errors.Is(checkErr, domain.ErrRegionNotFound) && errors.Is(createErr, domain.ErrRegionInsertRejected) {
-		if removeErr := u.minIO.RemoveObject(recoveryCtx, objectKey); removeErr != nil {
-			u.logger.ErrorContext(recoveryCtx, "failed to remove region object after rejected insert",
-				"region_id", regionID, "object_key", objectKey, "error", removeErr)
-		}
-		return createErr
-	}
-
-	u.logger.ErrorContext(recoveryCtx, "region insert not confirmed; uploaded object retained",
-		"region_id", regionID, "object_key", objectKey, "error", createErr, "check_error", checkErr)
-	return createErr
+	u.logger.ErrorContext(recoveryCtx, "region write not confirmed; uploaded object retained",
+		"region_id", regionID, "object_key", objectKey, "error", writeErr, "check_error", checkErr)
+	return writeErr
 }
 
 func buildRegionBoundary(ctx context.Context, featureCollection dto.RegionFeatureCollection) (domain.BoundaryGeometry, error) {
@@ -192,39 +226,67 @@ func CheckPolygons(polygon [][][]float64) error {
 }
 
 func (u *Usecase) GetRegions(ctx context.Context) ([]domain.RegionInfo, error) {
-	records, err := u.regionRepository.GetRegionsInfo(ctx)
+	return u.regionRepository.GetRegionsInfo(ctx)
+}
+
+func (u *Usecase) selectedRegions(ctx context.Context, ids []uuid.UUID) ([]domain.RegionRecord, error) {
+	if len(ids) == 0 {
+		return nil, domain.ErrInvalidRegionIDs
+	}
+	keys, err := u.regionRepository.GetRegionKeys(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
-	regions := make([]domain.RegionInfo, 0, len(records))
-	for _, record := range records {
-		regions = append(regions, domain.RegionInfo{
-			ID: record.ID, Name: path.Base(string(record.ObjectKey)),
-		})
+	records := make([]domain.RegionRecord, 0, len(keys))
+	for _, id := range ids {
+		key, ok := keys[id]
+		if !ok {
+			return nil, domain.ErrRegionNotFound
+		}
+		records = append(records, domain.RegionRecord{ID: id, ObjectKey: key})
 	}
-	return regions, nil
+	return records, nil
 }
 
-func (u *Usecase) GetRegion(ctx context.Context, regionID uuid.UUID) (domain.Region, error) {
-	objectKey, err := u.regionRepository.GetRegionInfo(ctx, regionID)
-	if err != nil {
-		return domain.Region{}, err
-	}
-	region, err := u.minIO.GetObject(ctx, objectKey)
-	if err != nil {
-		return domain.Region{}, err
-	}
-	boundaries := make([]dto.BoundaryGeometry, 0, len(region.Features))
-	for _, feature := range region.Features {
-		boundaries = append(boundaries, feature.Geometry)
+func (u *Usecase) loadRegionGeometry(ctx context.Context, records ...domain.RegionRecord) (geom.Geometry, error) {
+	boundaries := make([]dto.BoundaryGeometry, 0, len(records))
+	for _, record := range records {
+		region, err := u.minIO.GetObject(ctx, record.ObjectKey)
+		if err != nil {
+			return geom.Geometry{}, err
+		}
+		for _, feature := range region.Features {
+			boundaries = append(boundaries, feature.Geometry)
+		}
 	}
 	geometry, err := mergeRegionGeometries(boundaries)
 	if err != nil {
-		return domain.Region{}, fmt.Errorf("parse stored region geometry: %w: %v", domain.ErrInvalidRegionData, err)
+		return geom.Geometry{}, fmt.Errorf("parse stored region geometry: %w: %v", domain.ErrInvalidRegionData, err)
 	}
-	boundary, err := boundaryFromGeometry(geometry)
+	return geometry, nil
+}
+
+func (u *Usecase) GetRegionBoundaries(ctx context.Context, ids []uuid.UUID) ([]domain.Region, error) {
+	records, err := u.selectedRegions(ctx, ids)
 	if err != nil {
-		return domain.Region{}, err
+		return nil, err
 	}
-	return domain.Region{ID: regionID, Boundary: boundary}, nil
+	regions := make([]domain.Region, 0, len(records))
+	seen := make(map[uuid.UUID]bool, len(records))
+	for _, record := range records {
+		if seen[record.ID] {
+			continue
+		}
+		seen[record.ID] = true
+		geometry, err := u.loadRegionGeometry(ctx, record)
+		if err != nil {
+			return nil, err
+		}
+		boundary, err := boundaryFromGeometry(geometry)
+		if err != nil {
+			return nil, err
+		}
+		regions = append(regions, domain.Region{ID: record.ID, Boundary: boundary})
+	}
+	return regions, nil
 }

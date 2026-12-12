@@ -14,9 +14,10 @@ import (
 )
 
 type MockRegionRepository struct {
-	records []domain.RegionRecord
-	err     error // internal err
-	storage map[string]domain.ObjectKey
+	records   []domain.RegionInfo
+	updateErr error
+	err       error
+	storage   map[string]domain.ObjectKey
 }
 
 func (mockR *MockRegionRepository) GetRegionInfo(_ context.Context, regionID uuid.UUID) (domain.ObjectKey, error) {
@@ -30,14 +31,51 @@ func (mockR *MockRegionRepository) GetRegionInfo(_ context.Context, regionID uui
 	}
 	return key, nil
 }
-func (mockR *MockRegionRepository) CreateRegionInfo(_ context.Context, key domain.ObjectKey, regionID uuid.UUID) error {
+func (mockR *MockRegionRepository) GetRegionKeys(_ context.Context, ids []uuid.UUID) (map[uuid.UUID]domain.ObjectKey, error) {
+	if mockR.err != nil {
+		return nil, mockR.err
+	}
+	keys := make(map[uuid.UUID]domain.ObjectKey, len(ids))
+	for _, id := range ids {
+		if key, ok := mockR.storage[id.String()]; ok {
+			keys[id] = key
+		}
+	}
+	return keys, nil
+}
+
+func (mockR *MockRegionRepository) GetRegionIDByName(_ context.Context, name string) (uuid.UUID, error) {
+	if mockR.err != nil {
+		return uuid.Nil, mockR.err
+	}
+	for _, record := range mockR.records {
+		if record.Name == name {
+			return record.ID, nil
+		}
+	}
+	return uuid.Nil, domain.ErrRegionNotFound
+}
+
+func (mockR *MockRegionRepository) UpdateRegionKey(_ context.Context, id uuid.UUID, oldKey, newKey domain.ObjectKey) error {
+	if mockR.updateErr != nil {
+		return mockR.updateErr
+	}
+	if mockR.storage[id.String()] != oldKey {
+		return domain.ErrRegionConflict
+	}
+	mockR.storage[id.String()] = newKey
+	return nil
+}
+
+func (mockR *MockRegionRepository) CreateRegionInfo(_ context.Context, key domain.ObjectKey, name string, regionID uuid.UUID) error {
 	if mockR.storage == nil {
 		mockR.storage = make(map[string]domain.ObjectKey)
 	}
 	mockR.storage[regionID.String()] = key
+	mockR.records = append(mockR.records, domain.RegionInfo{ID: regionID, Name: name})
 	return nil
 }
-func (mockR *MockRegionRepository) GetRegionsInfo(_ context.Context) ([]domain.RegionRecord, error) {
+func (mockR *MockRegionRepository) GetRegionsInfo(_ context.Context) ([]domain.RegionInfo, error) {
 	if mockR.err != nil {
 		return nil, mockR.err
 	}
@@ -50,6 +88,8 @@ type MockMinIO struct {
 	receivedKey  domain.ObjectKey
 	uploadedKey  domain.ObjectKey
 	uploadedPath string
+	removedKey   domain.ObjectKey
+	removeErr    error
 }
 
 func (mockMio *MockMinIO) StatObject(context.Context, domain.ObjectKey) error {
@@ -70,8 +110,9 @@ func (mockMio *MockMinIO) FPutObject(_ context.Context, key domain.ObjectKey, fi
 	return mockMio.err
 }
 
-func (mockMio *MockMinIO) RemoveObject(context.Context, domain.ObjectKey) error {
-	return nil
+func (mockMio *MockMinIO) RemoveObject(_ context.Context, key domain.ObjectKey) error {
+	mockMio.removedKey = key
+	return mockMio.removeErr
 }
 
 func TestAddRegion(t *testing.T) {
@@ -138,21 +179,69 @@ func TestAddRegion(t *testing.T) {
 	}
 }
 
+func TestUpdateRegion(t *testing.T) {
+	id := uuid.New()
+	const oldKey domain.ObjectKey = "old.geojson"
+	collection := dto.RegionFeatureCollection{Type: "FeatureCollection", Features: []dto.RegionFeature{{
+		Type: "Feature", Properties: []byte(`{}`),
+		Geometry: dto.BoundaryGeometry{Type: "Polygon", Coordinates: []byte(`[[[30,59],[31,59],[31,60],[30,60],[30,59]]]`)},
+	}}}
+	for _, tt := range []struct {
+		name                                     string
+		uploadErr, updateErr, removeErr, wantErr error
+		cleanupNew                               bool
+	}{
+		{name: "success"},
+		{name: "old file cleanup fails", removeErr: domain.ErrInternalStorage},
+		{name: "upload fails", uploadErr: domain.ErrInternalStorage, wantErr: domain.ErrInternalStorage},
+		{name: "concurrent update", updateErr: domain.ErrRegionConflict, wantErr: domain.ErrRegionConflict, cleanupNew: true},
+		{name: "write rejected", updateErr: domain.ErrRegionWriteRejected, wantErr: domain.ErrRegionWriteRejected, cleanupNew: true},
+		{name: "unknown commit", updateErr: domain.ErrInternalDB, wantErr: domain.ErrInternalDB},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			repo := &MockRegionRepository{storage: map[string]domain.ObjectKey{id.String(): oldKey}, updateErr: tt.updateErr}
+			store := &MockMinIO{err: tt.uploadErr, removeErr: tt.removeErr}
+			u := NewUsecase(nil, repo, store, slog.Default())
+			result, err := u.UpdateRegion(t.Context(), id, "tmp.geojson", collection)
+			require.ErrorIs(t, err, tt.wantErr)
+			require.NotEmpty(t, store.uploadedKey)
+			require.NotEqual(t, oldKey, store.uploadedKey)
+			if err == nil {
+				assert.Equal(t, id, result.ID)
+				assert.Equal(t, store.uploadedKey, repo.storage[id.String()])
+				assert.Equal(t, oldKey, store.removedKey)
+				return
+			}
+			assert.Equal(t, oldKey, repo.storage[id.String()])
+			if tt.cleanupNew {
+				assert.Equal(t, store.uploadedKey, store.removedKey)
+			} else {
+				assert.Empty(t, store.removedKey)
+			}
+		})
+	}
+}
+
+func TestDuplicateRegionSkipsUpload(t *testing.T) {
+	id := uuid.New()
+	repo := &MockRegionRepository{records: []domain.RegionInfo{{ID: id, Name: "spb.geojson"}}}
+	store := &MockMinIO{}
+	u := NewUsecase(nil, repo, store, slog.Default())
+	region, err := u.AddRegion(t.Context(), "spb.geojson", "tmp", dto.RegionFeatureCollection{})
+	require.ErrorIs(t, err, domain.ErrRegionAlreadyExists)
+	assert.Equal(t, id, region.ID)
+	assert.Empty(t, store.uploadedKey)
+}
+
 func TestGetRegions(t *testing.T) {
 
-	testInputRecords := []domain.RegionRecord{
-		domain.RegionRecord{
-			ID:        uuid.New(),
-			ObjectKey: "3213213/spb.geojson",
-		},
-		domain.RegionRecord{
-			ID:        uuid.New(),
-			ObjectKey: "3213213213/Sevastopol.geojson",
-		},
+	testInputRecords := []domain.RegionInfo{
+		{ID: uuid.New(), Name: "spb.geojson"},
+		{ID: uuid.New(), Name: "Sevastopol.geojson"},
 	}
 	testTable := []struct {
 		Name                string
-		testRecords         []domain.RegionRecord
+		testRecords         []domain.RegionInfo
 		ExpectedRegionsInfo []domain.RegionInfo
 		ExpectedErr         error
 	}{
@@ -254,14 +343,16 @@ func TestGetRegion(t *testing.T) {
 			mockMinio := MockMinIO{region: tt.StorageRegion, err: tt.StorageErr}
 			usecase := NewUsecase(nil, &mockRegionRep, &mockMinio, slog.Default())
 
-			region, err := usecase.GetRegion(context.Background(), tt.RegionID)
+			regions, err := usecase.GetRegionBoundaries(context.Background(), []uuid.UUID{tt.RegionID})
 			assert.Equal(t, tt.ExpectedKey, mockMinio.receivedKey)
 			if tt.ExpectedErr != nil {
 				require.ErrorIs(t, err, tt.ExpectedErr)
-				assert.Equal(t, domain.Region{}, region)
+				assert.Empty(t, regions)
 				return
 			}
 			require.NoError(t, err)
+			require.Len(t, regions, 1)
+			region := regions[0]
 			assert.Equal(t, tt.ExpectedRegion.ID, region.ID)
 			assert.Equal(t, tt.ExpectedRegion.Boundary.Type, region.Boundary.Type)
 			assert.JSONEq(t, string(tt.ExpectedRegion.Boundary.Coordinates), string(region.Boundary.Coordinates))

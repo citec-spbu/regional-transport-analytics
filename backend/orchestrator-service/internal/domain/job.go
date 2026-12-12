@@ -17,7 +17,7 @@ const (
 
 type Job struct {
 	JobID          uuid.UUID
-	RegionID       uuid.UUID
+	RegionIDs      []uuid.UUID
 	Status         JobStatus
 	TransportTypes []Transport
 	Point1         MapPoint
@@ -32,6 +32,6 @@ type MapPoint struct {
 type JobStatus string
 
 func EqualJobs(job1, job2 *Job) bool {
-	return job1.RegionID == job2.RegionID && reflect.DeepEqual(job1.Point1, job2.Point1) && reflect.DeepEqual(job1.Point2, job2.Point2) &&
+	return slices.Equal(job1.RegionIDs, job2.RegionIDs) && reflect.DeepEqual(job1.Point1, job2.Point1) && reflect.DeepEqual(job1.Point2, job2.Point2) &&
 		slices.Equal(job1.TransportTypes, job2.TransportTypes)
 }

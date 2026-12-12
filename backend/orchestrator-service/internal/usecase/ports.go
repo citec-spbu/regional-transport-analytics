@@ -18,8 +18,11 @@ type JobRepository interface {
 
 type RegionRepository interface {
 	GetRegionInfo(context.Context, uuid.UUID) (domain.ObjectKey, error)
-	CreateRegionInfo(context.Context, domain.ObjectKey, uuid.UUID) error
-	GetRegionsInfo(context.Context) ([]domain.RegionRecord, error)
+	GetRegionIDByName(context.Context, string) (uuid.UUID, error)
+	GetRegionKeys(context.Context, []uuid.UUID) (map[uuid.UUID]domain.ObjectKey, error)
+	CreateRegionInfo(context.Context, domain.ObjectKey, string, uuid.UUID) error
+	UpdateRegionKey(context.Context, uuid.UUID, domain.ObjectKey, domain.ObjectKey) error
+	GetRegionsInfo(context.Context) ([]domain.RegionInfo, error)
 }
 
 type MinIO interface {
