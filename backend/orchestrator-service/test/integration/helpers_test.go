@@ -167,19 +167,19 @@ func startTestKafka(t *testing.T) string {
 	return brokers[0]
 }
 
-func (env *testEnvironment) createJob(t *testing.T) uuid.UUID {
+func (env *testEnvironment) createJob(t *testing.T) (jobID, regionID uuid.UUID) {
 	t.Helper()
 	ctx := t.Context()
-	regionID := uuid.New()
-	_, err := env.pool.Exec(ctx, "INSERT INTO regions (id, object_key) VALUES ($1, $2)", regionID, regionID.String()+".geojson")
+	regionID = uuid.New()
+	_, err := env.pool.Exec(ctx, "INSERT INTO regions (id, name, object_key) VALUES ($1, $2::text, $2::text)", regionID, regionID.String()+".geojson")
 	checkError(t, err, "create test region")
 
 	job := domain.Job{
-		JobID: uuid.New(), RegionID: regionID, Status: "queued",
+		JobID: uuid.New(), RegionIDs: []uuid.UUID{regionID}, Status: "queued",
 		TransportTypes: []domain.Transport{domain.Road},
 		Point1:         domain.MapPoint{Latitude: 59.93, Longitude: 30.32},
 		Point2:         domain.MapPoint{Latitude: 59.94, Longitude: 30.33},
 	}
 	checkError(t, env.repository.CreateJob(ctx, &job), "create test job")
-	return job.JobID
+	return job.JobID, regionID
 }

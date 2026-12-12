@@ -17,25 +17,24 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const (
-	testRegionName        = "test.geojson"
-	testRegionCoordinates = `[[[30,59],[31,59],[31,60],[30,60],[30,59]]]`
-)
+const testRegionCoordinates = `[[[30,59],[31,59],[31,60],[30,60],[30,59]]]`
 
 func TestAddRegionE2E(t *testing.T) {
 	client := &http.Client{Timeout: 10 * time.Second}
-	regionID := uploadTestRegion(t, client)
+	regionID := uploadTestRegion(t, client, uuid.NewString()+".geojson")
 
-	var stored httpdto.Region
+	var stored []httpdto.Region
 	err := requestJSON(t.Context(), client, http.MethodGet, "/regions/"+regionID, http.NoBody, "", http.StatusOK, &stored)
 	require.NoError(t, err)
-	require.Equal(t, "Polygon", stored.Boundary.Type)
-	require.JSONEq(t, testRegionCoordinates, string(stored.Boundary.Coordinates))
+	require.Len(t, stored, 1)
+	require.Equal(t, "Polygon", stored[0].Boundary.Type)
+	require.JSONEq(t, testRegionCoordinates, string(stored[0].Boundary.Coordinates))
 }
 
 func TestUploadedRegionInListE2E(t *testing.T) {
 	client := &http.Client{Timeout: 10 * time.Second}
-	regionID := uploadTestRegion(t, client)
+	testRegionName := uuid.NewString() + ".geojson"
+	regionID := uploadTestRegion(t, client, testRegionName)
 
 	var regions httpdto.RegionList
 	err := requestJSON(t.Context(), client, http.MethodGet, "/regions", http.NoBody, "", http.StatusOK, &regions)
@@ -43,7 +42,7 @@ func TestUploadedRegionInListE2E(t *testing.T) {
 	require.Contains(t, regions, httpdto.RegionSummary{RegionID: regionID, Name: testRegionName})
 }
 
-func uploadTestRegion(t *testing.T, client *http.Client) string {
+func uploadTestRegion(t *testing.T, client *http.Client, name string) string {
 	t.Helper()
 
 	testFileBody := []byte(`{
@@ -59,7 +58,7 @@ func uploadTestRegion(t *testing.T, client *http.Client) string {
     }
   ]
 }`)
-	body, contentType, err := createMultipartForm(testRegionName, testFileBody)
+	body, contentType, err := createMultipartForm(name, testFileBody)
 	require.NoError(t, err)
 
 	var created httpdto.Region
@@ -135,7 +134,7 @@ func createAnalysis(ctx context.Context, t *testing.T, client *http.Client) stri
 	require.NoError(t, err)
 
 	req := httpdto.CreateAnalysisJSONRequestBody{
-		RegionID: regionID,
+		RegionIDs: []string{regionID},
 		Area: httpdto.AnalysisArea{
 			FirstPoint:  httpdto.MapPoint{Latitude: 59.97, Longitude: 29.70},
 			SecondPoint: httpdto.MapPoint{Latitude: 60.03, Longitude: 29.85},

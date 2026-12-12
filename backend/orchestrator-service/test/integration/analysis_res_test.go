@@ -24,7 +24,7 @@ func TestIntegration(t *testing.T) {
 }
 
 func (env *testEnvironment) testAnalysisResult(t *testing.T) {
-	jobID := env.createJob(t)
+	jobID, regionID := env.createJob(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 
@@ -109,7 +109,8 @@ func (env *testEnvironment) testAnalysisResult(t *testing.T) {
 	}
 
 	expected := httpdto.AnalysisResult{
-		JobID: jobID.String(), Status: httpdto.Completed,
+		RegionIDs: []string{regionID.String()},
+		JobID:     jobID.String(), Status: httpdto.Completed,
 		Graph: graph, Metrics: metrics,
 		WorkingStatuses: []httpdto.WorkingStatus{
 			{TransportType: "road", GraphAvailable: true, MetricsAvailable: true},
@@ -121,7 +122,7 @@ func (env *testEnvironment) testAnalysisResult(t *testing.T) {
 }
 
 func (env *testEnvironment) testStatus(t *testing.T) {
-	jobID := env.createJob(t)
+	jobID, _ := env.createJob(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 
@@ -188,7 +189,7 @@ func (env *testEnvironment) testStatus(t *testing.T) {
 }
 
 func (env *testEnvironment) testDLQ(t *testing.T) {
-	jobID := env.createJob(t)
+	jobID, _ := env.createJob(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 
