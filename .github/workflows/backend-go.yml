@@ -69,6 +69,3 @@ jobs:
         run: cp .env.example .env
       - name: Run backend E2E tests
         run: make e2e
-      - name: Stop backend stack
-        if: always()
-        run: docker compose down
