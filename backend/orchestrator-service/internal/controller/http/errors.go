@@ -11,8 +11,7 @@ var (
 	errMissingJobID         = errors.New("missing job_id")
 	errInvalidJobID         = errors.New("invalid job_id")
 	errInvalidJSON          = errors.New("invalid JSON")
-	errInvalidRegionID      = errors.New("invalid region_id")
-	errInvalidRegionPathID  = errors.New("invalid region_id in path")
+	errInvalidRegionPathID  = errors.New("invalid region_ids in path")
 	errEntityTooLarge       = errors.New("entity too large")
 	errMissingFile          = errors.New("missing file")
 	errInvalidMultipart     = errors.New("invalid multipart form")
@@ -59,13 +58,21 @@ func ReturnErrorRespWithCode(err error) (int, httpdto.Error) {
 		}
 	case errors.Is(err, errInvalidRegionPathID):
 		return http.StatusBadRequest, httpdto.Error{
-			Code: "invalid_region_id", Field: "region_id",
-			Message: "region_id должен быть UUID",
+			Code: "invalid_region_ids", Field: "region_ids",
+			Message: "Укажи один UUID или несколько UUID через запятую",
 		}
-	case errors.Is(err, errInvalidRegionID):
+	case errors.Is(err, domain.ErrRegionConflict):
+		return http.StatusConflict, httpdto.Error{
+			Code: "region_conflict", Field: "region_id", Message: "Регион уже изменён. Загрузи его заново перед заменой",
+		}
+	case errors.Is(err, domain.ErrInvalidRegionName):
 		return http.StatusUnprocessableEntity, httpdto.Error{
-			Code: "invalid_region_id", Field: "region_id",
-			Message: "region_id должен быть UUID",
+			Code: "invalid_region_name", Field: "file", Message: "Укажи имя файла длиной от 1 до 64 символов",
+		}
+	case errors.Is(err, domain.ErrInvalidRegionIDs):
+		return http.StatusUnprocessableEntity, httpdto.Error{
+			Code: "invalid_region_ids", Field: "region_ids",
+			Message: "Передай непустой список UUID в region_ids",
 		}
 	}
 
@@ -102,7 +109,7 @@ func returnDomainErrorRespWithCode(err error) (int, httpdto.Error) {
 	case errors.Is(err, domain.ErrRegionNotFound):
 		return http.StatusNotFound, httpdto.Error{
 			Code:    "region_not_found",
-			Field:   "region_id",
+			Field:   "region_ids",
 			Message: "Регион не найден",
 		}
 	case errors.Is(err, domain.ErrInternalStorage), errors.Is(err, domain.ErrInvalidRegionData):

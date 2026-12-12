@@ -31,7 +31,7 @@ func (mockU *MockJobUsecase) CancelJob(context.Context, uuid.UUID) (domain.Analy
 	return mockU.result, mockU.pending, mockU.err
 }
 
-func (mockU *MockJobUsecase) CreateJob(context.Context, uuid.UUID, uuid.UUID, float64, float64, float64, float64, []domain.Transport) (domain.JobStatus, bool, error) {
+func (mockU *MockJobUsecase) CreateJob(context.Context, uuid.UUID, []uuid.UUID, float64, float64, float64, float64, []domain.Transport) (domain.JobStatus, bool, error) {
 	panic("unexpected CreateJob call")
 }
 

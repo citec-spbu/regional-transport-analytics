@@ -16,12 +16,13 @@ type HeartbeatWorker interface {
 
 type RegionUsecase interface {
 	AddRegion(context.Context, string, string, dto.RegionFeatureCollection) (domain.Region, error)
+	UpdateRegion(context.Context, uuid.UUID, string, dto.RegionFeatureCollection) (domain.Region, error)
 	GetRegions(context.Context) ([]domain.RegionInfo, error)
-	GetRegion(context.Context, uuid.UUID) (domain.Region, error)
+	GetRegionBoundaries(context.Context, []uuid.UUID) ([]domain.Region, error)
 }
 
 type JobUsecase interface {
 	GetAnalysisResult(context.Context, uuid.UUID, []domain.Transport) (domain.AnalysisResult, error)
 	CancelJob(context.Context, uuid.UUID) (domain.AnalysisResult, bool, error)
-	CreateJob(context.Context, uuid.UUID, uuid.UUID, float64, float64, float64, float64, []domain.Transport) (domain.JobStatus, bool, error)
+	CreateJob(context.Context, uuid.UUID, []uuid.UUID, float64, float64, float64, float64, []domain.Transport) (domain.JobStatus, bool, error)
 }

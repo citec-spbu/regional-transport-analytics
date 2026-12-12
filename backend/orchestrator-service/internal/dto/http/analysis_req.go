@@ -23,7 +23,7 @@ type GetAnalysisResultParams struct {
 type CreateAnalysisRequest struct {
 	Area AnalysisArea `json:"area"`
 
-	RegionID Identifier `json:"region_id"`
+	RegionIDs []Identifier `json:"region_ids"`
 
 	Transports Transports `json:"transports"`
 }

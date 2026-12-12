@@ -3,7 +3,8 @@ package httpdto
 type Error struct {
 	Code string `json:"code"`
 
-	Field string `json:"field,omitempty"`
+	Field    string `json:"field,omitempty"`
+	RegionID string `json:"region_id,omitempty"`
 
 	Message string `json:"message"`
 }
