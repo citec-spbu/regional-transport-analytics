@@ -14,7 +14,7 @@ info:
     предложения для обсуждения, а не окончательные решения команды.
     Все примеры данных условные. Лимит файла региона — 20 МБ (20 000 000 байт).
     Формат файла — GeoJSON FeatureCollection с полигональными границами.
-    Область, выходящая за регион, отклоняется.
+    Область должна целиком помещаться в объединение выбранных регионов.
     Heartbeat отправляется каждые 5 секунд независимо от загрузки результата
     и возвращает статус задачи, флаги доступности данных и ошибку анализа;
     после 10 секунд без heartbeat запрашивается отмена незавершённой задачи.
@@ -38,8 +38,7 @@ paths:
         Возвращает сохранённые регионы для выбора на frontend.
         Каждый элемент содержит region_id и отображаемое имя name.
         В текущем варианте name — исходное имя загруженного файла.
-        Геометрии в список не включаются; выбранный регион запрашивается
-        отдельно через GET /regions/{region_id}.
+        Границы одного или нескольких регионов запрашиваются через GET /regions/{region_ids}.
         Список возвращается целиком без пагинации. Если регионов нет — [].
       responses:
         '200':
@@ -76,22 +75,11 @@ paths:
         В Polygon координаты — точки [долгота, широта], соединённые по порядку;
         последняя точка совпадает с первой, чтобы замкнуть границу.
         Содержимое разобранного файла описано схемой RegionFeatureCollection.
-        Исходное имя файла сохраняется для отображения региона в списке.
-        В ответе предлагается возвращать идентификатор и нормализованную
-        границу региона, чтобы frontend мог показать её на карте.
+        Имя файла без пути должно быть уникальным с учётом регистра, до 64 символов.
+        При совпадении имени сервер возвращает 409 и region_id сохранённого региона.
+        После подтверждения замены отправьте файл через PUT /regions/{region_id}.
       requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required: [file]
-              properties:
-                file:
-                  type: string
-                  format: binary
-                  description: GeoJSON FeatureCollection; размер файла не более 20 000 000 байт.
-                  x-max-size-bytes: 20000000
+        $ref: '#/components/requestBodies/RegionFile'
       responses:
         '201':
           description: Регион принят и сохранён.
@@ -101,63 +89,127 @@ paths:
                 $ref: '#/components/schemas/Region'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Регион с таким именем уже существует. Файл не заменён.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: region_already_exists
+                field: file
+                message: Регион с таким именем уже существует
+                region_id: 12516e64-3ea1-4228-a22d-47f4b6384920
         '413':
-          description: Размер файла превышает 20 МБ (20 000 000 байт).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/RegionTooLarge'
         '415':
-          description: Неподдерживаемый формат содержимого запроса.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /regions/{region_id}:
+  /regions/{region_ids}:
     get:
       tags: [Regions]
       operationId: getRegion
-      summary: Получить выбранный регион и его границу
+      summary: Получить границы выбранных регионов для карты
       description: |
-        Возвращает ранее загруженный регион по region_id из списка регионов
-        или ответа загрузки. Ответ имеет ту же схему Region, что и POST /regions.
-        Frontend использует boundary для отображения выбранного региона на карте.
-        Повторно загружать файл для выбора региона или нового анализа не требуется.
+        Укажите в пути один UUID или несколько UUID через запятую.
+        Сервер возвращает отдельную границу для каждого UUID в порядке первого
+        появления в запросе. Повторы пропускаются. Даже для одного региона
+        ответ содержит массив. Запрос не создаёт задачу анализа.
       parameters:
         - in: path
-          name: region_id
+          name: region_ids
           required: true
-          description: Идентификатор сохранённого региона.
+          style: simple
+          explode: false
           schema:
-            $ref: '#/components/schemas/Identifier'
-          example: region-001
+            $ref: '#/components/schemas/RegionIDs'
+          example:
+            - 12516e64-3ea1-4228-a22d-47f4b6384920
+            - 2d85238b-eb8c-42ad-a7ff-6dfcc5207f19
       responses:
         '200':
-          description: Сохранённый регион и его граница.
+          description: Отдельные регионы с границами для отображения на карте.
+          content:
+            application/json:
+              schema:
+                type: array
+                minItems: 1
+                items:
+                  $ref: '#/components/schemas/Region'
+              example:
+                - region_id: 12516e64-3ea1-4228-a22d-47f4b6384920
+                  boundary:
+                    type: Polygon
+                    coordinates: [[[30, 59], [31, 59], [31, 60], [30, 60], [30, 59]]]
+                - region_id: 2d85238b-eb8c-42ad-a7ff-6dfcc5207f19
+                  boundary:
+                    type: Polygon
+                    coordinates: [[[31, 59], [32, 59], [32, 60], [31, 60], [31, 59]]]
+        '400':
+          description: Список содержит пустой элемент или некорректный UUID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Один из регионов не найден. Частичный список не возвращается.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    put:
+      tags: [Regions]
+      operationId: updateRegion
+      summary: Заменить GeoJSON одного региона
+      description: |
+        Укажите ровно один UUID. Сервер сохраняет имя региона и его UUID,
+        даже если у нового файла другое имя. Файл проходит те же проверки
+        геометрии и размера, что и при создании. При ошибке валидации
+        прежние границы сохраняются.
+      parameters:
+        - in: path
+          name: region_ids
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: 12516e64-3ea1-4228-a22d-47f4b6384920
+      requestBody:
+        $ref: '#/components/requestBodies/RegionFile'
+      responses:
+        '200':
+          description: Идентификатор региона и обновлённые границы.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Region'
-              example:
-                region_id: region-001
-                boundary:
-                  type: MultiPolygon
-                  coordinates: [
-                    [
-                      [
-                        [30, 59], [31, 59], [31, 60], [30, 60], [30, 59]
-                      ]
-                    ]
-                  ]
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: Другой запрос успел заменить файл. Проверьте текущие границы перед повторной заменой.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: region_conflict
+                field: region_id
+                message: Регион уже изменён. Загрузи его заново перед заменой
+        '413':
+          $ref: '#/components/responses/RegionTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -167,16 +219,17 @@ paths:
       operationId: createAnalysis
       summary: Создать задачу анализа
       description: |
-        Принимает ссылку на загруженный регион, прямоугольную область
+        Принимает список UUID загруженных регионов, прямоугольную область
         по двум противоположным углам и список видов транспорта.
+        На весь набор регионов создаётся одна задача с одним job_id.
+        Для одного региона передайте массив region_ids из одного UUID.
         Каждый угол задаётся точкой с широтой и долготой.
         Можно указать автомобильный, железнодорожный и морской транспорт вместе.
         Область анализа — входные координаты, а не готовый граф.
         Проверки выполняются до постановки задачи в очередь.
-        Область должна целиком находиться внутри региона: проверяется весь
-        прямоугольник относительно полигональной границы, а не только его углы
-        или ограничивающий прямоугольник региона. При выходе за границу
-        возвращается 422 с кодом area_outside_region; область не обрезается.
+        Прямоугольник может пересекать общую границу соседних регионов.
+        Если хотя бы часть площади выходит за объединение полигонов или попадает
+        в разрыв между ними, сервер возвращает 422 с кодом area_outside_region.
         Ответ не ожидает завершения вычислений.
 
         Перед первым запросом frontend генерирует UUID и передаёт его
@@ -189,6 +242,7 @@ paths:
 
         Если задача с таким job_id уже существует и параметры анализа
         совпадают, сервер возвращает существующую задачу с HTTP 200.
+        Порядок UUID и повторы одного UUID в списке регионов значения не имеют.
         Повторный запуск вычислений не выполняется независимо от состояния задачи.
         Если параметры отличаются, возвращается HTTP 409;
         существующая задача не изменяется.
@@ -222,7 +276,9 @@ paths:
             schema:
               $ref: '#/components/schemas/CreateAnalysisRequest'
             example:
-              region_id: region-001
+              region_ids:
+                - 12516e64-3ea1-4228-a22d-47f4b6384920
+                - 2d85238b-eb8c-42ad-a7ff-6dfcc5207f19
               area:
                 first_point: {latitude: 59.2, longitude: 30.2}
                 second_point: {latitude: 59.4, longitude: 30.4}
@@ -248,7 +304,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
-          description: Указанный регион не найден при создании новой задачи.
+          description: Хотя бы один выбранный регион не найден при создании новой задачи.
           content:
             application/json:
               schema:
@@ -422,6 +478,8 @@ paths:
       operationId: getAnalysisResult
       summary: Получить граф, метрики и состояние задачи одним ответом
       description: |
+        Поле region_ids содержит все выбранные UUID независимо от статуса задачи
+        и фильтра транспорта. Для задачи с одним регионом в массиве один UUID.
         Результат выбирается по задаче, чтобы разные запуски одной области
         не смешивались. Один ответ содержит состояние задачи, граф и все
         рассчитанные метрики. Выбора метрик в запросе нет.
@@ -472,6 +530,7 @@ paths:
                   summary: Граф ещё строится.
                   value:
                     job_id: job-001
+                    region_ids: [12516e64-3ea1-4228-a22d-47f4b6384920, 2d85238b-eb8c-42ad-a7ff-6dfcc5207f19]
                     status: running
                     working_statuses:
                       - {transport_type: road, graph_available: false, metrics_available: false}
@@ -481,6 +540,7 @@ paths:
                   summary: Граф готов, метрики ещё считаются.
                   value:
                     job_id: job-001
+                    region_ids: [12516e64-3ea1-4228-a22d-47f4b6384920]
                     status: running
                     working_statuses:
                       - {transport_type: road, graph_available: true, metrics_available: false}
@@ -495,6 +555,7 @@ paths:
                   summary: Расчёт метрик завершился ошибкой; граф доступен.
                   value:
                     job_id: job-001
+                    region_ids: [12516e64-3ea1-4228-a22d-47f4b6384920]
                     status: completed
                     working_statuses:
                       - transport_type: road
@@ -518,6 +579,20 @@ paths:
           $ref: '#/components/responses/InternalError'
 
 components:
+  requestBodies:
+    RegionFile:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [file]
+            properties:
+              file:
+                type: string
+                format: binary
+                description: GeoJSON FeatureCollection размером до 20 000 000 байт.
+                x-max-size-bytes: 20000000
   parameters:
     JobId:
       in: query
@@ -531,6 +606,18 @@ components:
       example: 550e8400-e29b-41d4-a716-446655440000
 
   responses:
+    RegionTooLarge:
+      description: Размер файла превышает 20 МБ (20 000 000 байт).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UnsupportedMediaType:
+      description: Неподдерживаемый формат содержимого запроса.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     JobStatus:
       description: Текущее состояние задачи, доступность результатов и необязательная ошибка анализа.
       content:
@@ -626,7 +713,8 @@ components:
         name:
           type: string
           minLength: 1
-          description: Отображаемое имя региона; исходное имя загруженного файла.
+          maxLength: 64
+          description: Уникальное имя, заданное при первой загрузке файла.
           example: spb.geojson
 
     Region:
@@ -737,7 +825,7 @@ components:
         Порядок углов не важен: backend определяет границы по координатам.
         Широты точек и долготы точек должны различаться, чтобы площадь была ненулевой.
         Область не пересекает антимеридиан.
-        Проверяется попадание всей области в полигональную границу региона.
+        Проверяется попадание всей области в объединение полигонов выбранных регионов.
         Если хотя бы часть выходит за границу, запрос отклоняется с ошибкой 422
         area_outside_region. Автоматическое обрезание области не выполняется.
       required: [first_point, second_point]
@@ -775,12 +863,20 @@ components:
         $ref: '#/components/schemas/Transport'
       example: [road, rail, sea]
 
+    RegionIDs:
+      type: array
+      minItems: 1
+      items:
+        type: string
+        format: uuid
+      description: UUID сохранённых регионов. Сервер учитывает каждый UUID один раз.
+
     CreateAnalysisRequest:
       type: object
-      required: [region_id, area, transports]
+      required: [region_ids, area, transports]
       properties:
-        region_id:
-          $ref: '#/components/schemas/Identifier'
+        region_ids:
+          $ref: '#/components/schemas/RegionIDs'
         area:
           $ref: '#/components/schemas/AnalysisArea'
         transports:
@@ -859,8 +955,11 @@ components:
       allOf:
         - $ref: '#/components/schemas/AnalysisStatus'
         - type: object
-          required: [graph, metrics]
+          required: [region_ids, graph, metrics]
           properties:
+            region_ids:
+              $ref: '#/components/schemas/RegionIDs'
+              uniqueItems: true
             graph:
               oneOf:
                 - $ref: '#/components/schemas/Graph'
@@ -1025,3 +1124,7 @@ components:
         field:
           type: string
           description: Поле запроса, если ошибка относится к конкретному полю.
+        region_id:
+          type: string
+          format: uuid
+          description: Идентификатор существующего региона для ошибки region_already_exists.
