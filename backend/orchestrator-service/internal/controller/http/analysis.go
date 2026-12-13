@@ -134,7 +134,7 @@ func (hc *HTTPController) CreateAnalysisHandler() http.HandlerFunc {
 			return
 		}
 
-		if validationErr := validateAnalysisRequest(req); validationErr != nil {
+		if validationErr := validateAnalysisRequest(&req); validationErr != nil {
 			hc.writeError(w, validationErr)
 			return
 		}
@@ -151,24 +151,24 @@ func (hc *HTTPController) CreateAnalysisHandler() http.HandlerFunc {
 			transports = append(transports, transportType)
 		}
 
-		regionID, err := uuid.Parse(req.RegionID)
+		regionIDs, err := parseRegionIDs(req.RegionIDs)
 		if err != nil {
-			hc.writeError(w, errInvalidRegionID)
+			hc.writeError(w, err)
 			return
 		}
-		jobStatus, isCreated, err := hc.jobUsecase.CreateJob(r.Context(), jobID, regionID,
+		jobStatus, isCreated, err := hc.jobUsecase.CreateJob(r.Context(), jobID, regionIDs,
 			req.Area.FirstPoint.Latitude, req.Area.FirstPoint.Longitude,
 			req.Area.SecondPoint.Latitude, req.Area.SecondPoint.Longitude,
 			transports,
 		)
 
 		if err != nil {
-			status, _ := ReturnErrorRespWithCode(err)
+			status, body := ReturnErrorRespWithCode(err)
 			if status == http.StatusInternalServerError && r.Context().Err() == nil {
 				hc.logger.ErrorContext(r.Context(), "analysis request failed",
-					"job_id", jobID, "region_id", regionID, "error", err)
+					"job_id", jobID, "region_ids", regionIDs, "error", err)
 			}
-			hc.writeError(w, err)
+			hc.WriteResponse(w, status, body)
 			return
 		}
 		if isCreated {
@@ -224,6 +224,9 @@ func (hc *HTTPController) GetAnalysisResultHandler() http.HandlerFunc {
 			WorkingStatuses: analysisWorkingStatuses(result.WorkResults),
 			Graph:           analysisGraph(result.Payload.Graph),
 			Metrics:         analysisMetrics(result.Payload.Metrics),
+		}
+		for _, id := range result.RegionIDs {
+			resp.RegionIDs = append(resp.RegionIDs, id.String())
 		}
 		if len(result.WorkResults) > 1 {
 			resp.WorkResults = make([]httpdto.WorkResult, 0, len(result.WorkResults))
@@ -309,7 +312,7 @@ func analysisMetrics(metrics []domain.Metric) httpdto.Metrics {
 	return result
 }
 
-func validateAnalysisRequest(req httpdto.CreateAnalysisRequest) error {
+func validateAnalysisRequest(req *httpdto.CreateAnalysisRequest) error {
 	for _, point := range []httpdto.MapPoint{req.Area.FirstPoint, req.Area.SecondPoint} {
 		if !(point.Latitude >= -90 && point.Latitude <= 90 &&
 			point.Longitude >= -180 && point.Longitude <= 180) {

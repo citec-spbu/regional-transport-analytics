@@ -32,7 +32,8 @@ type JobStatus = AnalysisStatus
 type AnalysisResult struct {
 	Graph *Graph `json:"graph"`
 
-	JobID Identifier `json:"job_id"`
+	JobID     Identifier   `json:"job_id"`
+	RegionIDs []Identifier `json:"region_ids"`
 
 	Metrics Metrics `json:"metrics"`
 

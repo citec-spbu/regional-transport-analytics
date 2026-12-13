@@ -16,10 +16,10 @@ func (p *DB) GetJob(ctx context.Context, jobID uuid.UUID) (domain.Job, error) {
 
 	var job domain.Job
 	job.JobID = jobID
-	err := p.pool.QueryRow(ctx, `SELECT region_id,transport_types,job_status,
+	err := p.pool.QueryRow(ctx, `SELECT region_ids,transport_types,job_status,
 	p1_latitude,p1_longitude,p2_latitude,p2_longitude 
 	FROM jobs WHERE id = $1 `, jobID).Scan(
-		&job.RegionID, &job.TransportTypes, &job.Status,
+		&job.RegionIDs, &job.TransportTypes, &job.Status,
 		&job.Point1.Latitude, &job.Point1.Longitude, &job.Point2.Latitude, &job.Point2.Longitude,
 	)
 	if err != nil {
@@ -43,8 +43,8 @@ func (p *DB) GetAnalysisResult(ctx context.Context, jobID uuid.UUID, transports 
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	var requested []domain.Transport
-	err = tx.QueryRow(ctx, `SELECT job_status, transport_types FROM jobs WHERE id = $1`, jobID).
-		Scan(&result.Payload.Status, &requested)
+	err = tx.QueryRow(ctx, `SELECT job_status, transport_types, region_ids FROM jobs WHERE id = $1`, jobID).
+		Scan(&result.Payload.Status, &requested, &result.RegionIDs)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domain.AnalysisResult{}, domain.ErrJobNotFound
@@ -131,10 +131,10 @@ func (p *DB) CreateJob(ctx context.Context, job *domain.Job) error {
 
 	}()
 
-	_, err = tx.Exec(ctx, `INSERT INTO jobs (id,region_id,transport_types,job_status,
+	_, err = tx.Exec(ctx, `INSERT INTO jobs (id,region_ids,transport_types,job_status,
 	p1_latitude,p1_longitude,
 	p2_latitude,p2_longitude
-	) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, job.JobID, job.RegionID, job.TransportTypes, job.Status,
+	) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, job.JobID, job.RegionIDs, job.TransportTypes, job.Status,
 		job.Point1.Latitude, job.Point1.Longitude, job.Point2.Latitude, job.Point2.Longitude,
 	)
 

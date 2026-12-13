@@ -12,14 +12,27 @@ import (
 	"orchestrator-service/internal/dto"
 	httpdto "orchestrator-service/internal/dto/http"
 	"os"
+	"strings"
 
 	"github.com/google/uuid"
 )
 
 const maxRegionFileSize int64 = 20_000_000
 
-func (hc *HTTPController) AddRegionHandler() http.HandlerFunc {
+func (hc *HTTPController) SaveRegionHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		var id uuid.UUID
+		if r.Method == http.MethodPut {
+			raw := r.PathValue("region_id")
+			var err error
+			id, err = uuid.Parse(raw)
+			if err != nil || len(raw) != 36 {
+				hc.WriteResponse(w, http.StatusBadRequest, httpdto.Error{
+					Code: "invalid_region_id", Field: "region_id", Message: "Укажи один UUID региона",
+				})
+				return
+			}
+		}
 		defer func() {
 			if r.MultipartForm != nil {
 				if err := r.MultipartForm.RemoveAll(); err != nil {
@@ -44,17 +57,26 @@ func (hc *HTTPController) AddRegionHandler() http.HandlerFunc {
 			hc.writeRegionError(w, r, err)
 			return
 		}
-		result, err := hc.regionUsecase.AddRegion(r.Context(), header.Filename, filePath, collection)
+		var result domain.Region
+		status := http.StatusCreated
+		if r.Method == http.MethodPut {
+			result, err = hc.regionUsecase.UpdateRegion(r.Context(), id, filePath, collection)
+			status = http.StatusOK
+		} else {
+			result, err = hc.regionUsecase.AddRegion(r.Context(), header.Filename, filePath, collection)
+		}
+		if errors.Is(err, domain.ErrRegionAlreadyExists) {
+			hc.WriteResponse(w, http.StatusConflict, httpdto.Error{
+				Code: "region_already_exists", RegionID: result.ID.String(), Field: "file",
+				Message: "Регион с таким именем уже существует",
+			})
+			return
+		}
 		if err != nil {
 			hc.writeRegionError(w, r, err)
 			return
 		}
-		hc.WriteResponse(w, http.StatusCreated, httpdto.Region{
-			RegionID: result.ID.String(),
-			Boundary: httpdto.BoundaryGeometry{
-				Type: result.Boundary.Type, Coordinates: json.RawMessage(result.Boundary.Coordinates),
-			},
-		})
+		hc.WriteResponse(w, status, regionResponse(result))
 	}
 }
 
@@ -75,24 +97,47 @@ func (hc *HTTPController) GetRegionsHandler() http.HandlerFunc {
 	}
 }
 
+func parseRegionIDs(ids []string) ([]uuid.UUID, error) {
+	if len(ids) == 0 {
+		return nil, domain.ErrInvalidRegionIDs
+	}
+	regions := make([]uuid.UUID, len(ids))
+	for i, raw := range ids {
+		id, err := uuid.Parse(raw)
+		if err != nil || len(raw) != 36 {
+			return nil, domain.ErrInvalidRegionIDs
+		}
+		regions[i] = id
+	}
+	return regions, nil
+}
+
 func (hc *HTTPController) GetRegionHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		regionID, err := uuid.Parse(r.PathValue("region_id"))
+		ids, err := parseRegionIDs(strings.Split(r.PathValue("region_ids"), ","))
 		if err != nil {
 			hc.writeError(w, errInvalidRegionPathID)
 			return
 		}
-		region, err := hc.regionUsecase.GetRegion(r.Context(), regionID)
+		regions, err := hc.regionUsecase.GetRegionBoundaries(r.Context(), ids)
 		if err != nil {
 			hc.writeRegionError(w, r, err)
 			return
 		}
-		hc.WriteResponse(w, http.StatusOK, httpdto.Region{
-			RegionID: region.ID.String(),
-			Boundary: httpdto.BoundaryGeometry{
-				Type: region.Boundary.Type, Coordinates: json.RawMessage(region.Boundary.Coordinates),
-			},
-		})
+		response := make([]httpdto.Region, 0, len(regions))
+		for _, region := range regions {
+			response = append(response, regionResponse(region))
+		}
+		hc.WriteResponse(w, http.StatusOK, response)
+	}
+}
+
+func regionResponse(region domain.Region) httpdto.Region {
+	return httpdto.Region{
+		RegionID: region.ID.String(),
+		Boundary: httpdto.BoundaryGeometry{
+			Type: region.Boundary.Type, Coordinates: json.RawMessage(region.Boundary.Coordinates),
+		},
 	}
 }
 
@@ -178,11 +223,14 @@ func decodeRegionCollection(reader io.Reader) (dto.RegionFeatureCollection, erro
 }
 
 func (hc *HTTPController) writeRegionError(w http.ResponseWriter, r *http.Request, err error) {
-	status, _ := ReturnErrorRespWithCode(err)
+	status, body := ReturnErrorRespWithCode(err)
+	if r.Method == http.MethodPut && errors.Is(err, domain.ErrRegionNotFound) {
+		body.Field = "region_id"
+	}
 	if status == http.StatusInternalServerError && r.Context().Err() == nil {
 		hc.logger.ErrorContext(r.Context(), "region request failed", "method", r.Method, "path", r.URL.Path, "error", err)
 	}
-	hc.writeError(w, err)
+	hc.WriteResponse(w, status, body)
 }
 
 func regionJSONError(err error) error {

@@ -33,9 +33,9 @@ func (mockU *MockRegionUsecase) GetRegions(context.Context) ([]domain.RegionInfo
 	return mockU.regions, mockU.err
 }
 
-func (mockU *MockRegionUsecase) GetRegion(_ context.Context, regionID uuid.UUID) (domain.Region, error) {
-	mockU.receivedID = regionID
-	return mockU.region, mockU.err
+func (mockU *MockRegionUsecase) GetRegionBoundaries(_ context.Context, ids []uuid.UUID) ([]domain.Region, error) {
+	mockU.receivedID = ids[0]
+	return []domain.Region{mockU.region}, mockU.err
 }
 
 func (mockU *MockRegionUsecase) AddRegion(_ context.Context, name, filePath string, collection dto.RegionFeatureCollection) (domain.Region, error) {
@@ -43,6 +43,61 @@ func (mockU *MockRegionUsecase) AddRegion(_ context.Context, name, filePath stri
 	mockU.receivedPath = filePath
 	mockU.receivedCollection = collection
 	return mockU.region, mockU.err
+}
+
+func (mockU *MockRegionUsecase) UpdateRegion(ctx context.Context, id uuid.UUID, filePath string, collection dto.RegionFeatureCollection) (domain.Region, error) {
+	mockU.receivedID = id
+	return mockU.AddRegion(ctx, "", filePath, collection)
+}
+
+func TestUpdateRegionHandler(t *testing.T) {
+	id := uuid.New()
+	coordinates := []byte(`[[[30,59],[31,59],[31,60],[30,60],[30,59]]]`)
+	for _, tt := range []struct {
+		path   string
+		err    error
+		status int
+		code   string
+	}{
+		{id.String(), nil, http.StatusOK, "success"},
+		{id.String() + "," + uuid.NewString(), nil, http.StatusBadRequest, "invalid_region_id"},
+		{id.String(), domain.ErrRegionNotFound, http.StatusNotFound, "region_not_found"},
+		{id.String(), domain.ErrRegionConflict, http.StatusConflict, "region_conflict"},
+	} {
+		t.Run(tt.code, func(t *testing.T) {
+			var body bytes.Buffer
+			writer := multipart.NewWriter(&body)
+			file, err := writer.CreateFormFile("file", "new.geojson")
+			require.NoError(t, err)
+			_, err = fmt.Fprintf(file, `{"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":{"type":"Polygon","coordinates":%s}}]}`, coordinates)
+			require.NoError(t, err)
+			require.NoError(t, writer.Close())
+			req := httptest.NewRequest(http.MethodPut, "/regions/"+tt.path, &body)
+			req.Header.Set("Content-Type", writer.FormDataContentType())
+			rec := httptest.NewRecorder()
+			mock := &MockRegionUsecase{err: tt.err, region: domain.Region{
+				ID: id, Boundary: domain.BoundaryGeometry{Type: "Polygon", Coordinates: coordinates},
+			}}
+			NewHTTPController(nil, mock, nil, slog.Default()).Routes().ServeHTTP(rec, req)
+			require.Equal(t, tt.status, rec.Code)
+			if tt.status != http.StatusBadRequest {
+				assert.Equal(t, id, mock.receivedID)
+				require.NotEmpty(t, mock.receivedPath)
+				assert.NoFileExists(t, mock.receivedPath)
+			}
+			if tt.status == http.StatusOK {
+				var region httpdto.Region
+				require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &region))
+				assert.Equal(t, id.String(), region.RegionID)
+				assert.JSONEq(t, string(coordinates), string(region.Boundary.Coordinates))
+				return
+			}
+			var response httpdto.Error
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &response))
+			assert.Equal(t, tt.code, response.Code)
+			assert.Equal(t, "region_id", response.Field)
+		})
+	}
 }
 
 func TestGetRegionsHandler(t *testing.T) {
@@ -124,7 +179,7 @@ func TestGetRegionHandler(t *testing.T) {
 			Name:           "Некорректный UUID",
 			RegionID:       "not-a-uuid",
 			ExpectedStatus: http.StatusBadRequest,
-			ExpectedCode:   "invalid_region_id",
+			ExpectedCode:   "invalid_region_ids",
 		},
 		{
 			Name:           "Регион или файл не найден",
@@ -177,14 +232,14 @@ func TestGetRegionHandler(t *testing.T) {
 				assert.Equal(t, tt.ExpectedCode, errorResponse.Code)
 				assert.NotEmpty(t, errorResponse.Message)
 				if tt.ExpectedStatus == http.StatusBadRequest || tt.ExpectedStatus == http.StatusNotFound {
-					assert.Equal(t, "region_id", errorResponse.Field)
+					assert.Equal(t, "region_ids", errorResponse.Field)
 				}
 				return
 			}
-			expectedBody := fmt.Sprintf(`{
+			expectedBody := fmt.Sprintf(`[{
 				"region_id":%q,
 				"boundary":{"type":"Polygon","coordinates":[[[30,59],[31,59],[31,60],[30,60],[30,59]]]}
-			}`, regionID.String())
+			}]`, regionID.String())
 			assert.JSONEq(t, expectedBody, response.Body.String())
 		})
 	}
@@ -238,6 +293,18 @@ func TestAddRegionHandler(t *testing.T) {
 			TestFileBody: testFileBody,
 			ExpectedCode: http.StatusCreated,
 			ExpectedResp: dtoResp,
+		},
+		{
+			TestName:     "Повторная загрузка возвращает идентификатор существующего региона",
+			TestFileName: "region.geojson",
+			FileCount:    1,
+			TestFileBody: testFileBody,
+			RegionErr:    domain.ErrRegionAlreadyExists,
+			ExpectedCode: http.StatusConflict,
+			ExpectedErr: &httpdto.Error{
+				Code: "region_already_exists", Field: "file", RegionID: regionID.String(),
+				Message: "Регион с таким именем уже существует",
+			},
 		},
 		{
 			TestName:     "Не передан файл",
@@ -416,7 +483,7 @@ func TestAddRegionHandler(t *testing.T) {
 
 			controller := NewHTTPController(nil, &mockRegionUsecase, nil, slog.Default())
 
-			controller.AddRegionHandler().ServeHTTP(w, req)
+			controller.Routes().ServeHTTP(w, req)
 
 			require.Equal(t, tt.ExpectedCode, w.Code)
 			require.Equal(t, "application/json", w.Header().Get("content-type"))

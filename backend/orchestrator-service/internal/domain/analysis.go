@@ -49,6 +49,7 @@ type WorksRes struct {
 
 type AnalysisResult struct {
 	JobID       uuid.UUID
+	RegionIDs   []uuid.UUID
 	Payload     AnalysisPayload
 	WorkResults []*WorksRes
 }

@@ -189,7 +189,7 @@ func TestCreateJob(t *testing.T) {
 	objectKey := domain.ObjectKey(regionID.String() + "/spb.geojson")
 	testJob := domain.Job{
 		JobID:          jobID,
-		RegionID:       regionID,
+		RegionIDs:      []uuid.UUID{regionID},
 		Status:         "queued",
 		TransportTypes: []domain.Transport{domain.Road},
 		Point1:         domain.MapPoint{Latitude: 59.2, Longitude: 30.2},
@@ -272,7 +272,7 @@ func TestCreateJob(t *testing.T) {
 			mockMinio := MockMinIO{region: testRegion}
 			usecase := NewUsecase(&mockJobRep, &mockRegionRep, &mockMinio, slog.Default())
 
-			status, created, err := usecase.CreateJob(context.Background(), jobID, regionID,
+			status, created, err := usecase.CreateJob(context.Background(), jobID, testJob.RegionIDs,
 				testJob.Point1.Latitude, testJob.Point1.Longitude,
 				tt.Point2.Latitude, tt.Point2.Longitude, testJob.TransportTypes)
 			assert.Equal(t, tt.ExpectedKey, mockMinio.receivedKey)

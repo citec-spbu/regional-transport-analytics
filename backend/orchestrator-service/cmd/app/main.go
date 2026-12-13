@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/minio/minio-go/v7"
@@ -64,18 +65,26 @@ func newLogger(logLevel, appName string) *slog.Logger {
 
 func seedDemoRegion(ctx context.Context, db *pgxpool.Pool, storage *miniostorage.MinIO) (uuid.UUID, error) {
 	const objectKey domain.ObjectKey = "spb.geojson"
-	if err := storage.StatObject(ctx, objectKey); err != nil {
-		if !errors.Is(err, domain.ErrRegionNotFound) {
-			return uuid.Nil, fmt.Errorf("check demo region: %w", err)
+	var regionID uuid.UUID
+	var currentKey domain.ObjectKey
+	err := db.QueryRow(ctx, `SELECT id, object_key FROM regions WHERE name = $1`, objectKey).Scan(&regionID, &currentKey)
+	if err == nil && currentKey != objectKey {
+		return regionID, nil
+	}
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, fmt.Errorf("find demo region: %w", err)
+	}
+	if statErr := storage.StatObject(ctx, objectKey); statErr != nil {
+		if !errors.Is(statErr, domain.ErrRegionNotFound) {
+			return uuid.Nil, fmt.Errorf("check demo region: %w", statErr)
 		}
 		if uploadErr := storage.FPutObject(ctx, objectKey, "testdata/spb.geojson"); uploadErr != nil {
 			return uuid.Nil, fmt.Errorf("upload demo region: %w", uploadErr)
 		}
 	}
 
-	var regionID uuid.UUID
-	err := db.QueryRow(ctx, `INSERT INTO regions (object_key) VALUES ($1)
-		ON CONFLICT (object_key) DO UPDATE SET object_key = EXCLUDED.object_key
+	err = db.QueryRow(ctx, `INSERT INTO regions (name, object_key) VALUES ($1::text, $1::text)
+		ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
 		RETURNING id`, string(objectKey)).Scan(&regionID)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("register demo region: %w", err)
@@ -136,7 +145,7 @@ func runApp(cfg *config.Config, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	logger.Info("demo region ready", "region_id", regionID, "object_key", "spb.geojson")
+	logger.Info("demo region ready", "region_id", regionID, "name", "spb.geojson")
 
 	producer := kafkaproducer.NewProducer(cfg.Kafka.Address)
 	defer func() {

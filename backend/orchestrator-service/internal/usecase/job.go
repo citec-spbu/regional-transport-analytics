@@ -1,11 +1,12 @@
 package usecase
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"orchestrator-service/internal/domain"
-	"orchestrator-service/internal/dto"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/peterstace/simplefeatures/geom"
@@ -15,11 +16,17 @@ func (u *Usecase) GetAnalysisResult(ctx context.Context, jobID uuid.UUID, transp
 	return u.jobRepository.GetAnalysisResult(ctx, jobID, transports)
 }
 
-func (u *Usecase) CreateJob(ctx context.Context, jobID, regionID uuid.UUID,
+func (u *Usecase) CreateJob(ctx context.Context, jobID uuid.UUID, regionIDs []uuid.UUID,
 	p1Latitude, p1Longitude, p2Latitude, p2Longitude float64, transportTypes []domain.Transport) (domain.JobStatus, bool, error) {
+	if len(regionIDs) == 0 {
+		return "", false, domain.ErrInvalidRegionIDs
+	}
+
+	regionIDs = slices.Clone(regionIDs)
+	slices.SortFunc(regionIDs, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
 	inputJob := domain.Job{
 		JobID:          jobID,
-		RegionID:       regionID,
+		RegionIDs:      slices.Compact(regionIDs),
 		TransportTypes: transportTypes,
 		Status:         "queued",
 		Point1: domain.MapPoint{
@@ -42,29 +49,16 @@ func (u *Usecase) CreateJob(ctx context.Context, jobID, regionID uuid.UUID,
 		}
 
 		u.logger.DebugContext(ctx, "returning existing analysis job",
-			"job_id", jobID, "region_id", regionID, "status", databaseJob.Status)
+			"job_id", jobID, "region_ids", inputJob.RegionIDs, "status", databaseJob.Status)
 		return databaseJob.Status, false, nil
 	}
-	objectKey, err := u.regionRepository.GetRegionInfo(ctx, regionID)
+	records, err := u.selectedRegions(ctx, inputJob.RegionIDs)
 	if err != nil {
 		return "", false, err
 	}
-	err = u.minIO.StatObject(ctx, objectKey)
+	regionGeometry, err := u.loadRegionGeometry(ctx, records...)
 	if err != nil {
 		return "", false, err
-	}
-	region, err := u.minIO.GetObject(ctx, objectKey)
-	if err != nil {
-		return "", false, err
-	}
-
-	boundaries := make([]dto.BoundaryGeometry, 0, len(region.Features))
-	for _, feature := range region.Features {
-		boundaries = append(boundaries, feature.Geometry)
-	}
-	regionGeometry, err := mergeRegionGeometries(boundaries)
-	if err != nil {
-		return "", false, fmt.Errorf("parse stored region geometry: %w: %v", domain.ErrInvalidRegionData, err)
 	}
 	rectangle := geom.NewEnvelope(geom.XY{
 		X: p1Longitude,
@@ -95,14 +89,14 @@ func (u *Usecase) CreateJob(ctx context.Context, jobID, regionID uuid.UUID,
 				return "", false, domain.ErrJobConflict
 			}
 			u.logger.DebugContext(ctx, "returning analysis job created by concurrent request",
-				"job_id", jobID, "region_id", regionID, "status", dbJob.Status)
+				"job_id", jobID, "region_ids", inputJob.RegionIDs, "status", dbJob.Status)
 			return dbJob.Status, false, nil
 		default:
 			return "", false, err
 		}
 	}
 
-	u.logger.InfoContext(ctx, "analysis job queued", "job_id", jobID, "region_id", regionID)
+	u.logger.InfoContext(ctx, "analysis job queued", "job_id", jobID, "region_ids", inputJob.RegionIDs)
 	return "queued", true, nil
 
 }
