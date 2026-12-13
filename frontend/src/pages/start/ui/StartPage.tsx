@@ -4,16 +4,23 @@ import { analysisRequestErrorMessage } from '@/entities/analysis';
 import { AppSidebar } from '@/widgets/app-layout';
 import styles from './StartPage.module.css';
 import { MapView } from '@/widgets/map-view';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Message } from '@/shared/ui';
-import { RegionBoundary, uploadRegion, useRegion, useRegions } from '@/entities/region';
-import type { Region } from '@/entities/region';
+import {
+  readRegionIds,
+  RegionBoundaries,
+  regionSearchParams,
+  uploadRegion,
+  useRegionBoundaries,
+  useRegions,
+} from '@/entities/region';
 import { getRegionUploadError, validateRegionFile } from '../lib/regionUpload';
 
 type UploadStatus = { type: 'idle' | 'loading' } | { type: 'success' | 'error'; message: string };
 
 export function StartPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const steps = [
     {
@@ -30,19 +37,41 @@ export function StartPage() {
   const [step, setStep] = useState(0);
   const currentStep = steps[step];
 
-  const [regionId, setRegionId] = useState('');
-  const [uploadedRegion, setUploadedRegion] = useState<Region | null>(null);
+  const [fields, setFields] = useState(() => {
+    const regionIds = readRegionIds(searchParams);
+    return (regionIds.length ? regionIds : ['']).map((regionId, key) => ({ key, regionId }));
+  });
+  const nextFieldKey = useRef(fields.length);
   const [uploadStatus, setUploadStatus] = useState<UploadStatus>({ type: 'idle' });
   const fileInput = useRef<HTMLInputElement>(null);
   const { regions, error: listError, addRegion, retry: retryRegionList } = useRegions();
-  const selectedUpload = uploadedRegion?.region_id === regionId ? uploadedRegion : null;
+  const regionIds = fields.map(({ regionId }) => regionId).filter(Boolean);
+  const selectedIds = new Set(regionIds);
   const {
-    region: fetchedRegion,
+    boundaries,
     error: regionError,
+    isLoading,
     retry: retryRegion,
-  } = useRegion(selectedUpload ? null : regionId || null);
-  const region = selectedUpload ?? (fetchedRegion?.region_id === regionId ? fetchedRegion : null);
+  } = useRegionBoundaries(regionIds);
   const isUploading = uploadStatus.type === 'loading';
+  const hasEmptyField = regionIds.length < fields.length;
+  const hasFreeRegion = regions?.some(({ region_id }) => !selectedIds.has(region_id));
+
+  function selectRegion(key: number, regionId: string) {
+    setFields((current) =>
+      current.some((field) => field.key !== key && field.regionId === regionId)
+        ? current
+        : current.map((field) => (field.key === key ? { ...field, regionId } : field))
+    );
+  }
+
+  function addRegionField() {
+    if (hasEmptyField || !hasFreeRegion) return;
+    const key = nextFieldKey.current++;
+    setFields((current) =>
+      current.some(({ regionId }) => !regionId) ? current : [...current, { key, regionId: '' }]
+    );
+  }
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -59,9 +88,16 @@ export function StartPage() {
 
     try {
       const uploaded = await uploadRegion(file);
-      addRegion({ region_id: uploaded.region_id, name: file.name });
-      setUploadedRegion(uploaded);
-      setRegionId(uploaded.region_id);
+      const { region_id: regionId } = uploaded;
+      addRegion({ region_id: regionId, name: file.name });
+      const key = nextFieldKey.current++;
+      setFields((current) => {
+        if (current.some((field) => field.regionId === regionId)) return current;
+        const empty = current.find((field) => !field.regionId);
+        return empty
+          ? current.map((field) => (field.key === empty.key ? { ...field, regionId } : field))
+          : [...current, { key, regionId }];
+      });
       setUploadStatus({ type: 'success', message: 'Регион загружен.' });
     } catch (uploadError) {
       setUploadStatus({ type: 'error', message: getRegionUploadError(uploadError) });
@@ -102,30 +138,62 @@ export function StartPage() {
         )}
       </div>
 
-      <label className={styles.regions}>
-        Или выберите загруженный регион
-        <select
-          className={styles.select}
-          value={regionId}
-          onChange={(e) => setRegionId(e.target.value)}
-          disabled={!regions?.length}
+      <div className={styles.regionFields}>
+        {fields.map(({ key, regionId }, index) => {
+          const options = regions?.filter(
+            ({ region_id }) => region_id === regionId || !selectedIds.has(region_id)
+          );
+          return (
+            <div className={styles.regionField} key={key}>
+              <label>
+                {index === 0 ? 'Выберите загруженный регион' : `Регион ${index + 1}`}
+                <select
+                  className={styles.select}
+                  value={regionId}
+                  onChange={(e) => selectRegion(key, e.target.value)}
+                  disabled={!regions?.length}
+                >
+                  <option value="" disabled={fields.length > 1}>
+                    {regions?.length
+                      ? 'Выберите регион'
+                      : listError
+                        ? 'Список регионов недоступен'
+                        : regions
+                          ? 'Регионов пока нет'
+                          : 'Загрузка…'}
+                  </option>
+                  {regionId && !options?.some(({ region_id }) => region_id === regionId) && (
+                    <option value={regionId}>{regionId}</option>
+                  )}
+                  {options?.map(({ region_id, name }) => (
+                    <option key={region_id} value={region_id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {fields.length > 1 && (
+                <Button
+                  className={styles.removeRegion}
+                  aria-label={`Убрать регион ${index + 1}`}
+                  onClick={() =>
+                    setFields((current) => current.filter((field) => field.key !== key))
+                  }
+                >
+                  Убрать
+                </Button>
+              )}
+            </div>
+          );
+        })}
+        <Button
+          className={styles.addRegion}
+          onClick={addRegionField}
+          disabled={hasEmptyField || !hasFreeRegion}
         >
-          <option value="">
-            {regions?.length
-              ? 'Выберите регион'
-              : listError
-                ? 'Список регионов недоступен'
-                : regions
-                  ? 'Регионов пока нет'
-                  : 'Загрузка...'}
-          </option>
-          {regions?.map((r) => (
-            <option key={r.region_id} value={r.region_id}>
-              {r.name}
-            </option>
-          ))}
-        </select>
-      </label>
+          + Добавить регион
+        </Button>
+      </div>
 
       {listError && (
         <>
@@ -143,10 +211,11 @@ export function StartPage() {
           <Button onClick={retryRegion}>Повторить загрузку границ</Button>
         </>
       )}
+      {isLoading && <p role="status">Загружаем границы…</p>}
 
       <Button
-        disabled={!region || isUploading}
-        onClick={() => navigate(`/analysis?region_id=${encodeURIComponent(regionId)}`)}
+        disabled={!boundaries?.length || hasEmptyField || isUploading}
+        onClick={() => navigate(`/analysis?${regionSearchParams(regionIds)}`)}
       >
         Продолжить
       </Button>
@@ -157,9 +226,9 @@ export function StartPage() {
     <>
       <AppSidebar>{sidebarContent}</AppSidebar>
       <div className={styles.MapContainer}>
-        <MapView>{region && <RegionBoundary region={region} />}</MapView>
+        <MapView>{boundaries && <RegionBoundaries regions={boundaries} />}</MapView>
 
-        {!region && (
+        {!regionIds.length && (
           <div className={styles.overlay}>
             <Message
               title={currentStep.title}

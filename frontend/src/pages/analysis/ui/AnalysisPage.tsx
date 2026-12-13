@@ -8,7 +8,12 @@ import { useRunAnalysis } from '@/features/run-analysis';
 import { SelectArea } from '@/features/select-area';
 import { Button, Message, Spinner } from '@/shared/ui';
 import type { BBox } from '@/entities/area';
-import { RegionBoundary, useRegion } from '@/entities/region';
+import {
+  readRegionIds,
+  RegionBoundaries,
+  regionSearchParams,
+  useRegionBoundaries,
+} from '@/entities/region';
 import {
   DEFAULT_TRANSPORT_MODES,
   TRANSPORT_MODES,
@@ -20,8 +25,13 @@ import styles from './AnalysisPage.module.css';
 export function AnalysisPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const regionId = searchParams.get('region_id');
-  const { region, error: regionError } = useRegion(regionId);
+  const regionIds = readRegionIds(searchParams);
+  const {
+    boundaries,
+    error: regionError,
+    isLoading: isLoadingBoundaries,
+    retry: retryBoundaries,
+  } = useRegionBoundaries(regionIds);
   const mapRef = useRef<LeafletMap>(null);
   const [selectedArea, setSelectedArea] = useState<BBox | null>(null);
   const [point1, setPoint1] = useState('');
@@ -31,19 +41,25 @@ export function AnalysisPage() {
 
   const startAnalysis = async () => {
     const map = mapRef.current;
-    if (!map || !region || !selectedArea) return;
+    if (!map || !boundaries?.length || !selectedArea || !transports.length) return;
 
     const { lat, lng } = map.getCenter();
     const center: LatLngTuple = [lat, lng];
     const zoom = map.getZoom();
-    const receipt = await run(region.region_id, selectedArea, transports);
+    const receipt = await run(regionIds, selectedArea, transports);
     if (!receipt) return;
 
     const jobId = receipt.job_id;
-    navigate(
-      `/result?job_id=${encodeURIComponent(jobId)}&region_id=${encodeURIComponent(region.region_id)}`,
-      { state: { jobId, center, zoom, bounds: selectedArea, transports } }
-    );
+    const params = regionSearchParams(regionIds);
+    params.set('job_id', jobId);
+    navigate(`/result?${params}`, {
+      state: { jobId, center, zoom, bounds: selectedArea, transports },
+    });
+  };
+
+  const backToRegions = () => {
+    const params = regionSearchParams(regionIds);
+    navigate(regionIds.length ? `/start?${params}` : '/start');
   };
 
   const toggleTransport = (mode: TransportMode) =>
@@ -122,8 +138,8 @@ export function AnalysisPage() {
           </label>
         ))}
       </div>
-      <Button className={styles.backButton} onClick={() => navigate('/start')}>
-        К выбору файла
+      <Button className={styles.backButton} onClick={backToRegions}>
+        К выбору регионов
       </Button>
     </>
   );
@@ -138,7 +154,7 @@ export function AnalysisPage() {
     <div className={styles.page}>
       <AppSidebar>{sidebarContent}</AppSidebar>
       <MapView mapRef={mapRef}>
-        {region && <RegionBoundary region={region} />}
+        {boundaries && <RegionBoundaries regions={boundaries} />}
         <SelectArea
           onChange={setSelectedArea}
           point1={point1}
@@ -153,22 +169,36 @@ export function AnalysisPage() {
         {error && <span className={styles.error}>{error}</span>}
         <Button
           onClick={startAnalysis}
-          disabled={!region || !selectedArea || !transports.length || isLoading}
+          disabled={!boundaries?.length || !selectedArea || !transports.length || isLoading}
         >
           {isLoading ? 'Запуск анализа...' : 'Начать анализ'}
         </Button>
       </div>
-      {(!regionId || regionError) && (
+      {(!regionIds.length || regionError) && (
         <div className={styles.messageOverlay}>
           <Message
             variant={regionError ? 'error' : undefined}
-            title={regionId ? 'Не удалось загрузить регион' : 'Регион не выбран'}
+            title={regionError ? 'Не удалось загрузить границы' : 'Регионы не выбраны'}
             description={
               regionError
                 ? analysisRequestErrorMessage(regionError)
-                : 'Выберите регион, чтобы задать область анализа.'
+                : 'Выберите один или несколько регионов, чтобы задать область анализа.'
             }
-            actions={<Button onClick={() => navigate('/start')}>К выбору региона</Button>}
+            actions={
+              <>
+                {regionError && <Button onClick={retryBoundaries}>Повторить загрузку</Button>}
+                <Button onClick={backToRegions}>К выбору регионов</Button>
+              </>
+            }
+          />
+        </div>
+      )}
+      {isLoadingBoundaries && (
+        <div className={styles.messageOverlay}>
+          <Message
+            title="Загружаем границы регионов"
+            description="После загрузки можно будет выбрать область анализа."
+            icon={<Spinner text="" />}
           />
         </div>
       )}

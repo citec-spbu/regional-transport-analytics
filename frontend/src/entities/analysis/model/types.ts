@@ -102,6 +102,7 @@ export interface AnalysisWorkResult extends AnalysisPayload {
 }
 
 export interface AnalysisResult extends AnalysisStatus, AnalysisPayload {
+  region_ids: string[];
   work_results?: AnalysisWorkResult[];
 }
 

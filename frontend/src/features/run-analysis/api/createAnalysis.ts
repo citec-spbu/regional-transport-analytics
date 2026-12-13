@@ -13,7 +13,7 @@ export interface AnalysisArea {
 }
 
 export interface CreateAnalysisRequest {
-  region_id: string;
+  region_ids: string[];
   area: AnalysisArea;
   transports: TransportMode[];
 }
