@@ -5,8 +5,9 @@ export function listRegions(signal?: AbortSignal): Promise<RegionList> {
   return request('/regions', { signal });
 }
 
-export function getRegion(regionId: string, signal?: AbortSignal): Promise<Region> {
-  return request(`/regions/${encodeURIComponent(regionId)}`, { signal });
+export function getRegionBoundaries(regionIds: string[], signal?: AbortSignal): Promise<Region[]> {
+  const path = regionIds.map(encodeURIComponent).join(',');
+  return request(`/regions/${path}`, { signal });
 }
 
 export function uploadRegion(file: File): Promise<Region> {

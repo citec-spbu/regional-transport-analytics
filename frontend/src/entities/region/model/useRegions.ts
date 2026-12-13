@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { getRegion, listRegions } from '../api/regionApi';
+import { useEffect, useMemo, useState } from 'react';
+import { getRegionBoundaries, listRegions } from '../api/regionApi';
 import type { Region, RegionList, RegionSummary } from './types';
 
 function mergeRegions(regions: RegionList, added: RegionList): RegionList {
@@ -39,27 +39,41 @@ export function useRegions() {
   return { regions, error, addRegion, retry };
 }
 
-export function useRegion(regionId: string | null) {
-  const [region, setRegion] = useState<Region | null>(null);
-  const [error, setError] = useState<Error | null>(null);
+type BoundaryResponse = { boundaries: Region[]; error?: never } | { error: Error };
+
+export function useRegionBoundaries(regionIds: readonly string[]) {
   const [attempt, setAttempt] = useState(0);
+  const key = JSON.stringify(regionIds);
+  const request = useMemo(() => ({ key, attempt }), [key, attempt]);
+  const [settled, setSettled] = useState<{
+    request: typeof request;
+    response: BoundaryResponse;
+  } | null>(null);
 
   useEffect(() => {
-    setRegion(null);
-    setError(null);
-    if (!regionId) return;
+    const ids = JSON.parse(request.key) as string[];
+    if (!ids.length) return;
 
     const controller = new AbortController();
-    getRegion(regionId, controller.signal)
-      .then((next) => !controller.signal.aborted && setRegion(next))
-      .catch((err: Error) => !controller.signal.aborted && setError(err));
+    getRegionBoundaries(ids, controller.signal)
+      .then((boundaries) => {
+        if (!controller.signal.aborted) setSettled({ request, response: { boundaries } });
+      })
+      .catch((error: Error) => {
+        if (!controller.signal.aborted) setSettled({ request, response: { error } });
+      });
     return () => controller.abort();
-  }, [regionId, attempt]);
+  }, [request]);
 
   function retry() {
-    setError(null);
     setAttempt((current) => current + 1);
   }
 
-  return { region: region?.region_id === regionId ? region : null, error, retry };
+  const response = settled?.request === request ? settled.response : undefined;
+  return {
+    boundaries: response && 'boundaries' in response ? response.boundaries : undefined,
+    error: response?.error,
+    isLoading: regionIds.length > 0 && !response,
+    retry,
+  };
 }

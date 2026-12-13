@@ -29,7 +29,7 @@ export function useRunAnalysis() {
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
-  const run = async (regionId: string, area: BBox, transports: TransportMode[]) => {
+  const run = async (regionIds: string[], area: BBox, transports: TransportMode[]) => {
     if (activeRequest.current) return;
     const controller = new AbortController();
     activeRequest.current = controller;
@@ -38,7 +38,7 @@ export function useRunAnalysis() {
     try {
       const receipt = await createWithRetry(
         crypto.randomUUID(),
-        { region_id: regionId, area: toAnalysisArea(area), transports },
+        { region_ids: regionIds, area: toAnalysisArea(area), transports },
         controller.signal
       );
       if (!controller.signal.aborted) return receipt;

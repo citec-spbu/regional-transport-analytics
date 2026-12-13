@@ -21,7 +21,7 @@ interface MapPoint {
 }
 
 interface AnalysisBody {
-  region_id: string;
+  region_ids: string[];
   area: { first_point: MapPoint; second_point: MapPoint };
   transports: AnalysisTransport[];
 }
@@ -47,11 +47,56 @@ interface MockRegion extends RegionSummary {
 }
 
 const REGIONS: MockRegion[] = [
-  { region_id: 'region-001', name: 'spb.geojson', bounds: [29.4, 59.6, 30.8, 60.25] },
-  { region_id: 'region-002', name: 'leningrad-region.geojson', bounds: [27.7, 58.4, 35.7, 61.3] },
+  {
+    region_id: '12516e64-3ea1-4228-a22d-47f4b6384920',
+    name: 'spb.geojson',
+    bounds: [29.4, 59.6, 30.8, 60.25],
+  },
+  {
+    region_id: '2d85238b-eb8c-42ad-a7ff-6dfcc5207f19',
+    name: 'leningrad-region.geojson',
+    bounds: [30.8, 59.6, 35.7, 61.3],
+  },
+  {
+    region_id: 'b6fae499-5b13-4033-8ef1-d55537da69e5',
+    name: 'pskov-region.geojson',
+    bounds: [27.7, 58.4, 30.8, 59.3],
+  },
 ];
 
-const findRegion = (regionId: unknown) => REGIONS.find((r) => r.region_id === regionId);
+const UUID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
+
+function parseRegionIds(value: unknown): string[] | null {
+  if (
+    !Array.isArray(value) ||
+    !value.length ||
+    !value.every((id): id is string => typeof id === 'string' && UUID.test(id))
+  ) {
+    return null;
+  }
+  return [...new Set(value.map((id) => id.toLowerCase()))];
+}
+
+function findRegions(regionIds: string[]): MockRegion[] | null {
+  const regions: MockRegion[] = [];
+  for (const id of regionIds) {
+    const region = REGIONS.find(({ region_id }) => region_id === id);
+    if (!region) return null;
+    regions.push(region);
+  }
+  return regions;
+}
+
+function readJobParams(job: MockJob): AnalysisBody {
+  const params = JSON.parse(job.params) as AnalysisBody & { region_id?: string };
+  const legacyRegions = { 'region-001': REGIONS[0].region_id, 'region-002': REGIONS[1].region_id };
+  const legacyId = legacyRegions[params.region_id as keyof typeof legacyRegions];
+  return {
+    region_ids: params.region_ids ?? (legacyId ? [legacyId] : []),
+    area: params.area,
+    transports: params.transports,
+  };
+}
 
 function regionOf({ region_id, bounds: [minLng, minLat, maxLng, maxLat] }: MockRegion): Region {
   const ring: Position[] = [
@@ -70,6 +115,35 @@ function isInside({ bounds: [minLng, minLat, maxLng, maxLat] }: MockRegion, poin
     point.longitude <= maxLng &&
     point.latitude >= minLat &&
     point.latitude <= maxLat
+  );
+}
+
+function axisMidpoints(start: number, end: number, regionEdges: number[]): number[] {
+  const min = Math.min(start, end);
+  const max = Math.max(start, end);
+  const cuts = [
+    min,
+    ...regionEdges.filter((edge) => edge > min && edge < max).sort((a, b) => a - b),
+    max,
+  ];
+  return cuts.slice(1).map((edge, index) => (edge + cuts[index]) / 2);
+}
+
+function coversArea(regions: MockRegion[], { first_point, second_point }: AnalysisBody['area']) {
+  const longitudes = axisMidpoints(
+    first_point.longitude,
+    second_point.longitude,
+    regions.flatMap(({ bounds }) => [bounds[0], bounds[2]])
+  );
+  const latitudes = axisMidpoints(
+    first_point.latitude,
+    second_point.latitude,
+    regions.flatMap(({ bounds }) => [bounds[1], bounds[3]])
+  );
+  return longitudes.every((longitude) =>
+    latitudes.every((latitude) =>
+      regions.some((region) => isInside(region, { longitude, latitude }))
+    )
   );
 }
 
@@ -264,10 +338,12 @@ export const handlers = [
     HttpResponse.json(REGIONS.map(({ region_id, name }) => ({ region_id, name })))
   ),
 
-  http.get(`${API_URL}/regions/:regionId`, ({ params }) => {
-    const region = findRegion(params.regionId);
-    if (!region) return error(404, 'region_not_found', 'Регион не найден.');
-    return HttpResponse.json(regionOf(region));
+  http.get(`${API_URL}/regions/:regionIds`, ({ params }) => {
+    const regionIds = parseRegionIds(String(params.regionIds).split(','));
+    if (!regionIds) return error(400, 'invalid_region_ids', 'Укажите один или несколько UUID.');
+    const regions = findRegions(regionIds);
+    if (!regions) return error(404, 'region_not_found', 'Один из регионов не найден.');
+    return HttpResponse.json(regions.map(regionOf));
   }),
 
   http.post(`${API_URL}/analysis`, async ({ request }) => {
@@ -275,9 +351,8 @@ export const handlers = [
     if (!jobId) return error(400, 'missing_job_id', 'Не передан job_id.');
 
     const body = (await request.json()) as AnalysisBody;
-    const { first_point, second_point } = body.area;
-    const region = findRegion(body.region_id);
-    if (!region) return error(404, 'region_not_found', 'Регион не найден.');
+    const regionIds = parseRegionIds(body.region_ids);
+    if (!regionIds) return error(422, 'invalid_region_ids', 'Укажите один или несколько UUID.');
     if (!body.transports.length) return error(422, 'validation_error', 'Не выбран вид транспорта.');
     if (
       body.transports.some((mode) => !GRAPH_TRANSPORT_MODES.some((supported) => supported === mode))
@@ -288,18 +363,25 @@ export const handlers = [
         'Выберите автомобильный или железнодорожный транспорт.'
       );
     }
-    if (!isInside(region, first_point) || !isInside(region, second_point)) {
-      return error(422, 'area_outside_region', 'Выделенная область выходит за границу региона.');
+    const jobs = loadJobs();
+    const params = JSON.stringify({
+      region_ids: regionIds.sort(),
+      area: body.area,
+      transports: body.transports,
+    });
+    const existing = jobs[jobId];
+    if (existing) {
+      if (JSON.stringify(readJobParams(existing)) !== params) {
+        return error(409, 'job_parameters_conflict', 'Этот job_id уже используется.');
+      }
+      return HttpResponse.json({ job_id: jobId, status: statusOf(jobId, existing).status });
     }
 
-    const jobs = loadJobs();
-    const params = JSON.stringify(body);
-    const existing = jobs[jobId];
-    if (existing && existing.params !== params) {
-      return error(409, 'job_parameters_conflict', 'Этот job_id уже используется.');
+    const regions = findRegions(regionIds);
+    if (!regions) return error(404, 'region_not_found', 'Один из регионов не найден.');
+    if (!coversArea(regions, body.area)) {
+      return error(422, 'area_outside_region', 'Область выходит за границы выбранных регионов.');
     }
-    if (existing)
-      return HttpResponse.json({ job_id: jobId, status: statusOf(jobId, existing).status });
 
     const now = Date.now();
     jobs[jobId] = {
@@ -428,6 +510,7 @@ export const handlers = [
     const single = works.length === 1 ? works[0] : undefined;
     const result: AnalysisResult = {
       ...status,
+      region_ids: readJobParams(job).region_ids,
       graph: single?.graph ?? null,
       metrics: single?.metrics ?? [],
       work_results: works.length > 1 ? works : undefined,

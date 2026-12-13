@@ -8,6 +8,7 @@ export type {
   RegionList,
   RegionSummary,
 } from './model/types';
-export { useRegion, useRegions } from './model/useRegions';
+export { readRegionIds, regionSearchParams } from './model/regionSearchParams';
+export { useRegionBoundaries, useRegions } from './model/useRegions';
 export { uploadRegion } from './api/regionApi';
-export { RegionBoundary } from './ui/RegionBoundary';
+export { RegionBoundaries } from './ui/RegionBoundaries';

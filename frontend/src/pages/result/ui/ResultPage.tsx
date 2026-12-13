@@ -4,7 +4,7 @@ import type { BBox } from '@/entities/area';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AppSidebar } from '@/widgets/app-layout';
 import { MapView } from '@/widgets/map-view';
-import { RegionBoundary, useRegion, useRegions } from '@/entities/region';
+import { readRegionIds, RegionBoundaries, useRegionBoundaries } from '@/entities/region';
 import { MetricSelect } from '@/features/select-metric';
 import {
   GraphLayer,
@@ -149,9 +149,7 @@ function JobResult({ jobId }: { jobId: string }) {
   const requestError = requestFailure?.error ?? null;
   const heartbeatUnavailable = heartbeatFailure?.retrying === false;
   const [searchParams] = useSearchParams();
-  const { regions } = useRegions();
-  const regionId =
-    searchParams.get('region_id') ?? (regions?.length === 1 ? regions[0].region_id : null);
+  const regionIds = result?.region_ids ?? readRegionIds(searchParams);
   const [metric, setMetric] = useState('');
   const [selection, setSelection] = useState<NodeSelection | null>(null);
   const [hiddenModes, setHiddenModes] = useState<GraphTransportMode[]>([]);
@@ -189,8 +187,11 @@ function JobResult({ jobId }: { jobId: string }) {
     [availableMetrics, metric]
   );
   const hasGraph = !!graph?.nodes.length;
-  const fallbackRegionId = viewport || hasGraph ? null : regionId;
-  const { region: fallbackRegion } = useRegion(fallbackRegionId);
+  const {
+    boundaries: fallbackBoundaries,
+    error: boundaryError,
+    retry: retryBoundaries,
+  } = useRegionBoundaries(viewport || bounds || hasGraph ? [] : regionIds);
   const selectedNode = selection && visibleNodes.find((node) => node.id === selection.id);
   if (selection && !selectedNode) setSelection(null);
 
@@ -257,6 +258,14 @@ function JobResult({ jobId }: { jobId: string }) {
     <p className={styles.error}>Задача не найдена. Запустите новый анализ.</p>
   ) : (
     <>
+      {boundaryError && (
+        <>
+          <p role="alert">
+            Не удалось загрузить границы. {analysisRequestErrorMessage(boundaryError)}
+          </p>
+          <Button onClick={retryBoundaries}>Повторить загрузку границ</Button>
+        </>
+      )}
       <p className={styles.status} data-status={job?.status} role="status">
         Статус: {job ? STATUS_LABELS[job.status] : 'подключение...'}
       </p>
@@ -366,9 +375,7 @@ function JobResult({ jobId }: { jobId: string }) {
           )
         }
       >
-        {fallbackRegion && fallbackRegion.region_id === fallbackRegionId && (
-          <RegionBoundary region={fallbackRegion} />
-        )}
+        {fallbackBoundaries && <RegionBoundaries regions={fallbackBoundaries} />}
         {graph && (
           <GraphLayer
             metricScale={metricScale}
