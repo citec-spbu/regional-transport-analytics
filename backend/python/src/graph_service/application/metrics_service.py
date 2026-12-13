@@ -1,4 +1,5 @@
 import math
+import json
 from collections import Counter
 from typing import List, Dict, Any, Optional, Set
 import networkx as nx
@@ -52,6 +53,8 @@ class GraphMetricsService:
         В дорожном графе обязательно присутствуют рёбра дорожной сети (road, access_connector)
         или дорожные узлы (intersection, road_node).
         """
+        if graph.graph.get("transport_mode") == "road":
+            return True
         for _, _, data in graph.edges(data=True):
             if data.get("edge_type") in ("road", "access_connector"):
                 return True
@@ -71,6 +74,17 @@ class GraphMetricsService:
         Расчёт полного набора метрик дорожного графа по спецификации #71.
         """
         metrics: List[MetricItem] = []
+
+        selection = graph.graph.get("facility_selection", {})
+        if isinstance(selection, str):
+            selection = json.loads(selection)  # GraphML round-trip
+        for name in (
+            "area_km2", "min_warehouse_area_m2", "osm_candidate_count", "osm_selected_count",
+            "osm_excluded_by_area_count", "osm_excluded_by_limit_count", "osm_unknown_area_count",
+            "user_preserved_count",
+        ):
+            if name in selection:
+                metrics.append(MetricItem(name=f"selection_{name}", value=float(selection[name])))
 
         warehouse_nodes = [
             n for n, d in graph.nodes(data=True) if d.get("object_type") in WAREHOUSE_TYPES

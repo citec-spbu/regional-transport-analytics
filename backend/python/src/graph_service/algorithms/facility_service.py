@@ -19,6 +19,7 @@ from graph_service.domain.models import (
 )
 from graph_service.domain.errors import FacilityValidationError, OfflineDataNotFoundError
 from graph_service.config import config
+from graph_service.domain.facility_selection import WarehouseSelectionPolicy
 from graph_service.fixtures import find_fixture_files
 import geopandas as gpd
 from graph_service.http.osm_client import execute_with_overpass_fallback
@@ -83,8 +84,9 @@ class FacilityService:
     POLYGON_TYPES = POLYGON_TYPES
     WAREHOUSE_WORDS = WAREHOUSE_WORDS
 
-    def __init__(self, storage_dir: str = "data"):
+    def __init__(self, storage_dir: str = "data", selection_policy: Optional[WarehouseSelectionPolicy] = None):
         self.storage_dir = storage_dir
+        self.selection_policy = selection_policy
         os.makedirs(self.storage_dir, exist_ok=True)
         self.last_audit_log: List[Dict[str, Any]] = []
 
@@ -448,6 +450,7 @@ class FacilityService:
         *,
         region_id: str = "custom",
         limit: Optional[int] = None,
+        selection_policy: Optional[WarehouseSelectionPolicy] = None,
     ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
         """
         Отбор самостоятельных складов для дорожного графа согласно правилам #64.
@@ -484,6 +487,7 @@ class FacilityService:
                 },
                 "parent_osm_id": None,
                 "warehouse_area_m2": cls._footprint(obj) if kind == "building" else None,
+                "warehouse_area_complete": kind == "building" and cls._footprint(obj) is not None,
             }
 
         # Вложенность и подтверждение принадлежности проверяются до применения лимита.
@@ -533,6 +537,18 @@ class FacilityService:
             known_areas = [area for area in areas if area is not None]
             if known_areas:
                 audit[site_id]["warehouse_area_m2"] = sum(known_areas)
+            audit[site_id]["warehouse_area_complete"] = len(known_areas) == len(child_ids)
+
+        # Apply the scale policy after complex grouping and before the count cap.
+        # A partial sum is a lower bound, so it must not exclude a complex.
+        if selection_policy is not None:
+            for row in audit.values():
+                if row["decision"] != "eligible":
+                    continue
+                size = selection_policy.size_class(row["warehouse_area_m2"], row["warehouse_area_complete"])
+                row["warehouse_size_class"] = size
+                if size != "unknown" and row["warehouse_area_m2"] < selection_policy.min_warehouse_area_m2:
+                    row.update(decision="excluded_by_area", reason="below_area_threshold")
 
         ready = sorted(osm_id for osm_id, row in audit.items() if row["decision"] == "eligible")
         if limit is not None and len(ready) > limit:
@@ -571,6 +587,8 @@ class FacilityService:
                     "tag_strength": "strong",
                     "warehouse_kind": row["kind"],
                     "warehouse_area_m2": row["warehouse_area_m2"],
+                    "warehouse_area_complete": row["warehouse_area_complete"],
+                    **({"warehouse_size_class": row["warehouse_size_class"]} if selection_policy is not None else {}),
                     "operator": row["operator"] or None,
                 },
             })
@@ -584,12 +602,13 @@ class FacilityService:
         *,
         region_id: str = "custom",
         limit: Optional[int] = None,
+        selection_policy: Optional[WarehouseSelectionPolicy] = None,
     ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
         """
         Преобразовать выгрузку OSMnx (GeoDataFrame) и применить правила отбора #64.
         """
         if features is None or getattr(features, "empty", True):
-            return cls.select_warehouses([], region_id=region_id, limit=limit)
+            return cls.select_warehouses([], region_id=region_id, limit=limit, selection_policy=selection_policy)
 
         import geopandas as gpd
 
@@ -649,7 +668,7 @@ class FacilityService:
                 enclosing_site_ids=enclosing.get(osm_id, ()),
             ))
 
-        return cls.select_warehouses(objects, region_id=region_id, limit=limit)
+        return cls.select_warehouses(objects, region_id=region_id, limit=limit, selection_policy=selection_policy)
 
     def select_warehouse_nodes_from_gdf(
         self,
@@ -666,6 +685,7 @@ class FacilityService:
             features=features,
             region_id=region_id,
             limit=limit,
+            selection_policy=self.selection_policy,
         )
         nodes: List[LogisticsNode] = []
         for d in selected_dicts:
@@ -705,6 +725,16 @@ class FacilityService:
 
         if isinstance(data, list):
             nodes = self.parse_and_validate_facilities(data, territory_bounds=bbox, filter_outside=False)
+            # Coordinate-only OSM fixtures have no footprint evidence. Preserve
+            # them as unknown-size candidates, subject only to the count cap.
+            if self.selection_policy is not None:
+                self.last_audit_log = [
+                    {"osm_id": node.id, "decision": "selected" if i < limit else "over_limit",
+                     "warehouse_size_class": "unknown"}
+                    for i, node in enumerate(nodes)
+                ]
+                for node in nodes:
+                    node.identification_basis["warehouse_size_class"] = "unknown"
             return nodes[:limit]
 
         raise ValueError(f"Неподдерживаемый формат фикстуры объектов: {filepath}")

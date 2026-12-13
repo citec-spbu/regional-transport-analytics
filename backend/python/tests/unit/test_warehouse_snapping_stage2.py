@@ -145,6 +145,31 @@ class TestWarehouseSnappingStage2(unittest.TestCase):
         # 2 склада на одном узле дают 2 * (2 - 1) = 2 направления
         self.assertEqual(summary["shared_primary_node_directions"], 2)
 
+    def test_250m_threshold_preserves_only_nearby_connections(self):
+        from math import degrees
+
+        for distance_m in (249.0, 251.0):
+            with self.subTest(distance_m=distance_m):
+                graph = nx.MultiDiGraph(crs="epsg:4326")
+                graph.add_node(1, x=30.0, y=59.0)
+                graph.add_node(2, x=30.02, y=59.0)
+                graph.add_edge(1, 2, length=1100.0)
+                graph.add_edge(2, 1, length=1100.0)
+                warehouse = LogisticsNode(
+                    id="threshold", name="Склад", object_type="warehouse",
+                    latitude=59.0 + degrees(distance_m / 6371009), longitude=30.01,
+                )
+                snapped = self.facility_service.snap_to_road_network(
+                    graph, [warehouse], max_snap_distance_m=250.0,
+                )[0]
+                self.assertAlmostEqual(snapped.snap_distance_m, distance_m, places=1)
+                self.assertEqual(snapped.is_isolated, distance_m > 250.0)
+                if distance_m > 250.0:
+                    self.assertIsNone(snapped.nearest_osm_node)
+                    self.assertEqual(snapped.access_nodes, [])
+                else:
+                    self.assertIn(snapped.nearest_osm_node, graph)
+
     def test_multiple_access_options_on_edge_split(self):
         """
         Проверяет, что при врезке в ребро:

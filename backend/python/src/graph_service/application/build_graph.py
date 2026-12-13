@@ -16,6 +16,8 @@ from graph_service.domain.models import (
     TransportMode,
 )
 from graph_service.config import config
+from graph_service.domain.facility_selection import WarehouseSelectionPolicy
+from graph_service.domain.station_selection import StationSelectionPolicy
 from graph_service.domain.errors import (
     TerritoryValidationError,
     FacilityValidationError,
@@ -183,6 +185,20 @@ class TerritoryAnalysisService:
         # 3. Подготовка и валидация логистических объектов OSM (если требуются)
         # -----------------------------------------------------------------
         osm_nodes: List[LogisticsNode] = []
+        if request.territory_type == TerritorySourceType.BBOX.value:
+            selection_policy = WarehouseSelectionPolicy.from_bounds(request.bbox, config.facility_selection)
+        else:
+            # Named-place mode does not retain the region polygon. Clearly mark
+            # its network bounding rectangle as an estimate rather than a region area.
+            xs = [float(data["x"]) for _, data in road_graph.nodes(data=True)]
+            ys = [float(data["y"]) for _, data in road_graph.nodes(data=True)]
+            bounds = TerritoryBounds(min(ys), min(xs), max(ys), max(xs))
+            selection_policy = (
+                WarehouseSelectionPolicy.from_bounds(bounds, config.facility_selection, "road_network_bounds")
+                if min(xs) < max(xs) and min(ys) < max(ys)
+                else WarehouseSelectionPolicy(0.0, config.facility_selection, "unavailable")
+            )
+        facility_service.selection_policy = selection_policy
 
         try:
             if request.facility_source in [FacilitySourceType.OSM.value, FacilitySourceType.HYBRID.value]:
@@ -217,7 +233,8 @@ class TerritoryAnalysisService:
             warnings.append(f"Не удалось получить объекты из OSM: {fac_fetch_err}")
 
         all_nodes = user_nodes + osm_nodes
-        if not all_nodes:
+        selection_summary = selection_policy.summarize(facility_service.last_audit_log, len(user_nodes))
+        if not all_nodes and not selection_summary["osm_excluded_by_area_count"]:
             return AnalysisResponse(
                 status=AnalysisStatus.ERROR.value,
                 territory=territory_meta,
@@ -271,6 +288,7 @@ class TerritoryAnalysisService:
                 routes=routes,
                 k_neighbors=request.knn,
             )
+            route_road_graph.graph["facility_selection"] = selection_summary
 
             # 5.3. Синтез логистического графа склад-склад (для сохранения обратной совместимости)
             log_graph = logistics_service.build_logistics_graph(
@@ -391,6 +409,7 @@ class TerritoryAnalysisService:
             "route_graph_road_segments": road_subgraph_summary["road_segments_count"],
             "route_graph_access_connectors": road_subgraph_summary["access_connectors_count"],
             "execution_time_sec": elapsed,
+            "facility_selection": selection_summary,
         }
 
         return AnalysisResponse(
@@ -513,6 +532,14 @@ class TerritoryAnalysisService:
         ways_dict, point_tags, objs_elements = raw_data
         candidates = rail_facility_service.extract_station_candidates(objs_elements)
 
+        # Станции фильтруются после извлечения тегов, но до привязки якорей.
+        # Железнодорожный граф и его промежуточные узлы при этом не меняются.
+        lat_km = (request.bbox.max_lat - request.bbox.min_lat) * 111.32
+        lon_km = (request.bbox.max_lon - request.bbox.min_lon) * 111.32
+        area_km2 = max(0.0, lat_km * lon_km)
+        station_policy = StationSelectionPolicy(area_km2=area_km2)
+        candidates = rail_facility_service.select_stations(candidates, station_policy)
+
         # Привязка подтвержденных станций-якорей (если переданы в request.facilities)
         anchors_map: Dict[str, List[str]] = {}
         existing_ids = {f.facility_id for f in candidates}
@@ -613,6 +640,7 @@ class TerritoryAnalysisService:
             "connected_stations_count": len(connected_facs),
             "switch_count": len([n for n, d in G_simple.nodes(data=True) if d.get("is_switch")]),
             "execution_time_sec": elapsed,
+            "station_selection": rail_facility_service.last_selection_summary,
         }
 
         hubs_data: List[Dict[str, Any]] = [

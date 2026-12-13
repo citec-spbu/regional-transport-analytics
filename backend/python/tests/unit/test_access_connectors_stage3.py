@@ -149,6 +149,49 @@ class TestAccessConnectorsStage3(unittest.TestCase):
         self.assertTrue(nodes_by_id["w_island"].attributes["is_isolated"])
         self.assertIn("isolation_reason", nodes_by_id["w_island"].attributes)
 
+        # Успешная привязка сохраняется, даже когда маршрутов к другим складам нет.
+        self.assertIn("10", route_graph.nodes)
+        self.assertEqual(route_graph.number_of_edges(), 2)
+        self.assertEqual(len(serialized.edges), 2)
+        for edge in serialized.edges:
+            self.assertEqual(edge.attributes["edge_type"], "access_connector")
+            self.assertEqual(edge.attributes["routes_count"], 0)
+            self.assertIsNone(edge.segment_id)
+            self.assertEqual(len(edge.geometry), 2)
+            self.assertNotIn("w_island", (edge.source, edge.target))
+
+    def test_single_warehouse_keeps_snapped_access_without_routes(self):
+        from graph_service.algorithms import FacilityService
+        from graph_service.application.metrics_service import GraphMetricsService
+
+        road = nx.MultiDiGraph(crs="epsg:4326")
+        road.add_node(1, x=30.0, y=59.0)
+        road.add_node(2, x=30.02, y=59.0)
+        road.add_edge(1, 2, length=1100.0)
+        road.add_edge(2, 1, length=1100.0)
+        warehouse = LogisticsNode(
+            id="single", name="Один склад", object_type="warehouse",
+            latitude=59.001, longitude=30.01,
+        )
+        snapped = FacilityService().snap_to_road_network(
+            road, [warehouse], max_snap_distance_m=250.0,
+        )
+        self.assertEqual(snapped[0].snap_kind, "virtual_node")
+        self.assertFalse(snapped[0].is_isolated)
+
+        graph = self.service.build_route_road_graph(road, snapped)
+        anchor = str(snapped[0].nearest_osm_node)
+        self.assertTrue(graph.has_edge("single", anchor, "access_out"))
+        self.assertTrue(graph.has_edge(anchor, "single", "access_in"))
+        self.assertEqual(graph.number_of_edges(), 2)
+        self.assertEqual(graph.graph["found_routes"], 0)
+        self.assertTrue(graph.nodes["single"]["is_isolated"])
+        self.assertEqual(graph.nodes["single"]["snap_kind"], "virtual_node")
+        payload = GraphSerializer.serialize(graph).to_dict()
+        self.assertEqual(len(payload["edges"]), 2)
+        metrics = GraphMetricsService.calculate_metrics(graph)
+        self.assertFalse(any(m.name == "nearest_warehouse_distance_m" for m in metrics))
+
     def test_multiple_warehouses_connecting_to_same_road_node(self):
         """
         Проверяет, что когда несколько складов подключаются к одному дорожному узлу,

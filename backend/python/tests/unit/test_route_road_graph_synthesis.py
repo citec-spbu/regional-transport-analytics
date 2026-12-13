@@ -83,7 +83,7 @@ class TestRouteRoadGraphSynthesis(unittest.TestCase):
         """
         Проверяет построение итогового дорожного графа:
         - включение складов (включая изолированный)
-        - включение только использованных дорожных узлов (узел 99 не включается в дорожные узлы маршрутов)
+        - включение узлов маршрутов и подтверждённых точек привязки
         - классификация перекрёстков (intersection vs road_node)
         - наличие коннекторов access_connector и дорог road
         """
@@ -111,8 +111,12 @@ class TestRouteRoadGraphSynthesis(unittest.TestCase):
         self.assertIn("3", route_graph.nodes)
         self.assertEqual(route_graph.nodes["3"]["object_type"], "road_node")
 
-        # Неиспользованный дорожный узел 99 НЕ должен попасть в road_node (хотя склад W_ISO есть)
-        self.assertNotIn("99", route_graph.nodes)
+        # Привязка к отдельному участку дороги сохраняется без маршрутов к другим складам.
+        self.assertIn("99", route_graph.nodes)
+        self.assertTrue(route_graph.has_edge("W_ISO", "99", "access_out"))
+        self.assertTrue(route_graph.has_edge("99", "W_ISO", "access_in"))
+        self.assertFalse(route_graph.has_edge("99", "99"))
+        self.assertFalse(nx.has_path(route_graph, "W_ISO", "W1"))
 
         # 2. Проверяем типы рёбер
         edge_types = {d.get("edge_type") for _, _, _, d in route_graph.edges(keys=True, data=True)}
