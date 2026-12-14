@@ -4,12 +4,14 @@ import type { ApiErrorBody, QueryParams } from './types';
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string | undefined;
+  readonly regionId: string | undefined;
 
-  constructor(status: number, message: string, code?: string) {
+  constructor(status: number, message: string, code?: string, regionId?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.regionId = regionId;
   }
 }
 
@@ -23,7 +25,7 @@ export class RequestTimeoutError extends Error {
 const REQUEST_TIMEOUT_MS = 60_000;
 
 interface RequestOptions {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PUT';
   params?: QueryParams;
   body?: unknown;
   signal?: AbortSignal;
@@ -43,7 +45,8 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(
     response.status,
     body?.message ?? `Ошибка сервера: ${response.status}`,
-    body?.code
+    body?.code,
+    body?.region_id
   );
 }
 

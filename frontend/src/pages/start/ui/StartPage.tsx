@@ -6,17 +6,22 @@ import styles from './StartPage.module.css';
 import { MapView } from '@/widgets/map-view';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Message } from '@/shared/ui';
+import { ApiError } from '@/shared/api';
 import {
   readRegionIds,
   RegionBoundaries,
   regionSearchParams,
+  updateRegion,
   uploadRegion,
   useRegionBoundaries,
   useRegions,
 } from '@/entities/region';
 import { getRegionUploadError, validateRegionFile } from '../lib/regionUpload';
 
-type UploadStatus = { type: 'idle' | 'loading' } | { type: 'success' | 'error'; message: string };
+type UploadStatus =
+  | { type: 'idle' | 'loading' }
+  | { type: 'conflict'; file: File; regionId: string }
+  | { type: 'success' | 'error'; message: string };
 
 export function StartPage() {
   const navigate = useNavigate();
@@ -54,6 +59,7 @@ export function StartPage() {
     retry: retryRegion,
   } = useRegionBoundaries(regionIds);
   const isUploading = uploadStatus.type === 'loading';
+  const awaitingConfirmation = uploadStatus.type === 'conflict';
   const hasEmptyField = regionIds.length < fields.length;
   const hasFreeRegion = regions?.some(({ region_id }) => !selectedIds.has(region_id));
 
@@ -86,10 +92,18 @@ export function StartPage() {
       return;
     }
 
+    await saveRegion(file);
+  }
+
+  async function saveRegion(file: File, replaceId?: string) {
+    setUploadStatus({ type: 'loading' });
     try {
-      const uploaded = await uploadRegion(file);
+      const uploaded = replaceId ? await updateRegion(replaceId, file) : await uploadRegion(file);
       const { region_id: regionId } = uploaded;
-      addRegion({ region_id: regionId, name: file.name });
+      if (!replaceId || !regions?.some((region) => region.region_id === regionId)) {
+        addRegion({ region_id: regionId, name: file.name });
+      }
+      if (replaceId) retryRegion();
       const key = nextFieldKey.current++;
       setFields((current) => {
         if (current.some((field) => field.regionId === regionId)) return current;
@@ -98,8 +112,18 @@ export function StartPage() {
           ? current.map((field) => (field.key === empty.key ? { ...field, regionId } : field))
           : [...current, { key, regionId }];
       });
-      setUploadStatus({ type: 'success', message: 'Регион загружен.' });
+      setUploadStatus({
+        type: 'success',
+        message: replaceId ? 'Границы региона обновлены' : 'Регион загружен',
+      });
     } catch (uploadError) {
+      if (uploadError instanceof ApiError && uploadError.status === 409) {
+        if (!replaceId && uploadError.code === 'region_already_exists' && uploadError.regionId) {
+          setUploadStatus({ type: 'conflict', file, regionId: uploadError.regionId });
+          return;
+        }
+        if (uploadError.code === 'region_conflict') retryRegion();
+      }
       setUploadStatus({ type: 'error', message: getRegionUploadError(uploadError) });
     }
   }
@@ -119,18 +143,42 @@ export function StartPage() {
           type="file"
           accept=".geojson,.json,application/geo+json,application/json"
           onChange={handleFileChange}
-          disabled={isUploading}
+          disabled={isUploading || awaitingConfirmation}
           hidden
         />
-        <Button
-          aria-describedby="region-file-hint"
-          disabled={isUploading}
-          onClick={() => fileInput.current?.click()}
-        >
-          Выбрать файл
-        </Button>
+        {awaitingConfirmation ? (
+          <>
+            <p role="alert">
+              Регион «{uploadStatus.file.name}» уже существует. Заменить его границы данными из
+              нового файла?
+            </p>
+            <div className={styles.confirmActions}>
+              <Button onClick={() => saveRegion(uploadStatus.file, uploadStatus.regionId)}>
+                Заменить
+              </Button>
+              <Button
+                className={styles.cancelReplace}
+                onClick={() => setUploadStatus({ type: 'idle' })}
+              >
+                Отмена
+              </Button>
+            </div>
+          </>
+        ) : (
+          <Button
+            aria-describedby="region-file-hint"
+            disabled={isUploading}
+            onClick={() => fileInput.current?.click()}
+          >
+            Выбрать файл
+          </Button>
+        )}
         {isUploading && <p role="status">Загружаем регион…</p>}
-        {uploadStatus.type === 'success' && <p role="status">{uploadStatus.message}</p>}
+        {uploadStatus.type === 'success' && (
+          <p className={styles.uploadSuccess} role="status">
+            {uploadStatus.message}
+          </p>
+        )}
         {uploadStatus.type === 'error' && (
           <p className={styles.error} role="alert">
             {uploadStatus.message}
@@ -214,7 +262,7 @@ export function StartPage() {
       {isLoading && <p role="status">Загружаем границы…</p>}
 
       <Button
-        disabled={!boundaries?.length || hasEmptyField || isUploading}
+        disabled={!boundaries?.length || hasEmptyField || isUploading || awaitingConfirmation}
         onClick={() => navigate(`/analysis?${regionSearchParams(regionIds)}`)}
       >
         Продолжить

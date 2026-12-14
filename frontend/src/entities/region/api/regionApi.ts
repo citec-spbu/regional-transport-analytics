@@ -10,8 +10,19 @@ export function getRegionBoundaries(regionIds: string[], signal?: AbortSignal): 
   return request(`/regions/${path}`, { signal });
 }
 
-export function uploadRegion(file: File): Promise<Region> {
+function regionForm(file: File) {
   const body = new FormData();
   body.append('file', file);
-  return request('/regions', { method: 'POST', body });
+  return body;
+}
+
+export function uploadRegion(file: File): Promise<Region> {
+  return request('/regions', { method: 'POST', body: regionForm(file) });
+}
+
+export function updateRegion(regionId: string, file: File): Promise<Region> {
+  return request(`/regions/${encodeURIComponent(regionId)}`, {
+    method: 'PUT',
+    body: regionForm(file),
+  });
 }
