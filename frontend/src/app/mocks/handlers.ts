@@ -10,7 +10,7 @@ import {
   type Graph,
   type Metric,
 } from '@/entities/analysis';
-import type { Region, RegionSummary } from '@/entities/region';
+import type { Region, RegionFeatureCollection, RegionSummary } from '@/entities/region';
 import type { Position } from '@/shared/api';
 import { API_URL } from '@/shared/config';
 import { buildRailGraph } from './railGraph';
@@ -43,6 +43,7 @@ interface MockJob {
 }
 
 interface MockRegion extends RegionSummary {
+  boundary?: Region['boundary'];
   bounds: [minLng: number, minLat: number, maxLng: number, maxLat: number];
 }
 
@@ -98,7 +99,12 @@ function readJobParams(job: MockJob): AnalysisBody {
   };
 }
 
-function regionOf({ region_id, bounds: [minLng, minLat, maxLng, maxLat] }: MockRegion): Region {
+function regionOf({
+  region_id,
+  boundary,
+  bounds: [minLng, minLat, maxLng, maxLat],
+}: MockRegion): Region {
+  if (boundary) return { region_id, boundary };
   const ring: Position[] = [
     [minLng, minLat],
     [maxLng, minLat],
@@ -333,7 +339,62 @@ function findJob(request: Request) {
   return { jobId, jobs, job, now, searchParams };
 }
 
+async function saveRegion(request: Request, id?: string) {
+  const file = (await request.formData()).get('file');
+  if (!(file instanceof File)) return error(400, 'missing_file', 'Выберите файл.');
+  const existing = REGIONS.find((region) =>
+    id ? region.region_id === id : region.name === file.name
+  );
+  if (id && !existing) return error(404, 'region_not_found', 'Регион не найден.');
+  if (!id && existing) {
+    return HttpResponse.json(
+      {
+        code: 'region_already_exists',
+        region_id: existing.region_id,
+        field: 'file',
+        message: 'Регион с таким именем уже существует.',
+      },
+      { status: 409 }
+    );
+  }
+
+  try {
+    const collection: RegionFeatureCollection = JSON.parse(await file.text());
+    const polygons = collection.features.flatMap(({ geometry }) =>
+      geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
+    );
+    const bounds: MockRegion['bounds'] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [lng, lat] of polygons.flat(2)) {
+      bounds[0] = Math.min(bounds[0], lng);
+      bounds[1] = Math.min(bounds[1], lat);
+      bounds[2] = Math.max(bounds[2], lng);
+      bounds[3] = Math.max(bounds[3], lat);
+    }
+    if (!bounds.every(Number.isFinite))
+      return error(422, 'invalid_region_file', 'Некорректные границы.');
+    const region: MockRegion = {
+      region_id: existing?.region_id ?? crypto.randomUUID(),
+      name: existing?.name ?? file.name,
+      bounds,
+      boundary:
+        polygons.length === 1
+          ? { type: 'Polygon', coordinates: polygons[0] }
+          : { type: 'MultiPolygon', coordinates: polygons },
+    };
+    if (existing) Object.assign(existing, region);
+    else REGIONS.push(region);
+    return HttpResponse.json(regionOf(region), { status: existing ? 200 : 201 });
+  } catch {
+    return error(422, 'invalid_region_file', 'Некорректный GeoJSON.');
+  }
+}
+
 export const handlers = [
+  http.post(`${API_URL}/regions`, ({ request }) => saveRegion(request)),
+  http.put(`${API_URL}/regions/:regionId`, ({ request, params }) =>
+    saveRegion(request, String(params.regionId))
+  ),
+
   http.get(`${API_URL}/regions`, () =>
     HttpResponse.json(REGIONS.map(({ region_id, name }) => ({ region_id, name })))
   ),

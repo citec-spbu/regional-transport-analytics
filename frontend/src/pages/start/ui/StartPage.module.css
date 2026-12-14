@@ -21,6 +21,7 @@
 
 /* Зона выбора файла и статуса загрузки. */
 .uploadZone {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -37,6 +38,34 @@
 /* Убирает стандартные отступы только у абзацев внутри зоны загрузки. */
 .uploadZone p {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.uploadSuccess {
+  font-size: clamp(12px, 7cqi, 13px);
+  white-space: nowrap;
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.confirmActions button {
+  padding-inline: 12px;
+}
+
+.confirmActions .cancelReplace {
+  background-color: transparent;
+  color: var(--text-secondary);
+}
+
+.confirmActions .cancelReplace:hover:not(:disabled) {
+  background-color: transparent;
+  color: var(--active-button);
+  text-decoration: underline;
 }
 
 /* Подсказка о том, что файл должен содержать границу региона. */

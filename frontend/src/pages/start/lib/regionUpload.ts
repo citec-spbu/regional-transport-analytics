@@ -56,6 +56,10 @@ export function getRegionUploadError(error: unknown): string {
     return 'Не удалось связаться с сервером. Проверьте соединение и повторите загрузку.';
   }
   if (error.status === 413) return SIZE_ERROR;
+  if (error.status === 404) return 'Регион не найден. Обновите страницу и выберите регион заново.';
+  if (error.code === 'region_conflict') {
+    return 'Границы региона уже изменились. Проверьте их на карте перед повторной загрузкой.';
+  }
   if (error.code === 'invalid_json') return 'Файл содержит некорректный JSON.';
   if (error.code === 'invalid_region_file') {
     return 'Граница региона некорректна. Проверьте координаты и замкнутость контуров.';

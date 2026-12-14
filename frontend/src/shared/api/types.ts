@@ -6,4 +6,5 @@ export interface ApiErrorBody {
   code: string;
   message: string;
   field?: string;
+  region_id?: string;
 }
