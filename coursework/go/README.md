@@ -5,6 +5,8 @@ Go принимает HTTP-запросы от интерфейса, храни�
 - [Развёртывание, схема и начальные данные](deployment.md)
 - [Транзакции и точки показа кода](transactions.md)
 - [Тесты и тестовые данные](testing.md)
-- API: [`backend/api/openapi.yaml`](../../backend/api/openapi.yaml)
+- [Скрипт запуска общего стека](../deploy.py)
+
+HTTP API описан в [OpenAPI](../../backend/api/openapi.yaml). Конкретные классы и функции доступа к данным перечислены в разделах ниже.
 
 Общее ТЗ, ER-диаграмма и user stories лежат [на уровень выше](../README.md).

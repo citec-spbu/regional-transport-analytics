@@ -5,6 +5,6 @@ Python получает команды `START`/`CANCEL` из Kafka, строит
 - [Подготовка схемы и запуск](deployment.md)
 - [Транзакции](transactions.md)
 - [Тесты и фикстуры](testing.md)
-- [Скрипт запуска общего стека](deploy.py)
+- [Скрипт запуска общего стека](../deploy.py)
 
 Общее ТЗ, ER-диаграмма и user stories лежат [на уровень выше](../README.md).

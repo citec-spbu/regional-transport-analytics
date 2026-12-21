@@ -1,6 +1,6 @@
 # Развёртывание Python worker
 
-Основная инструкция для всего стека находится в [общем разделе](../deployment.md). Скрипт `coursework/python/deploy.py` выполняет последовательность: поднять PostgreSQL/Kafka/MinIO → построить образ Python → `python -m graph_service.db bootstrap` → `python -m graph_service.db migrate` → запустить общий Compose с `backend/python/compose.worker-storage.yaml`.
+Основная инструкция для всего стека находится в [общем разделе](../deployment.md). Общий скрипт `coursework/deploy.py` выполняет последовательность: поднять PostgreSQL/Kafka/MinIO → построить образ Python → `python -m graph_service.db bootstrap` → `python -m graph_service.db migrate` → запустить общий Compose с `backend/python/compose.worker-storage.yaml`.
 
 `bootstrap` создаёт ограниченную роль `graph_worker` и схему `worker` в **уже существующей** базе Go. `migrate` создаёт пять прикладных таблиц из `backend/python/src/graph_service/db/migrations/0001_worker_storage.sql` и служебную `schema_migrations`. Worker сам миграции при старте не применяет: он проверяет версии и контрольные суммы в `db/runtime.py:check_schema`.
 

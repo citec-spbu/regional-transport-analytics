@@ -6,7 +6,7 @@
 | --- | --- |
 | Общее ТЗ в XML/DTD | [requirements.xml](requirements.xml), [requirements.dtd](requirements.dtd) |
 | ER-диаграммы двух схем и user stories | [model.md](model.md), [user-stories.md](user-stories.md) |
-| Развёртывание, начальные данные | [deployment.md](deployment.md), [Go](go/deployment.md), [Python](python/deployment.md) |
+| Развёртывание, начальные данные | [deployment.md](deployment.md), [общий скрипт](deploy.py), [Go](go/deployment.md), [Python](python/deployment.md) |
 | Тесты и тестовые данные | [Go](go/testing.md), [Python](python/testing.md) |
 | UI и API | [usage.md](usage.md), [OpenAPI](../backend/api/openapi.yaml) |
 | Транзакции | [Go](go/transactions.md), [Python](python/transactions.md) |
