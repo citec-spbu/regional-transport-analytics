@@ -34,6 +34,10 @@ cp .env.example .env
 docker compose up --build
 ```
 
+Перед запуском задайте в `.env` свои `GO_DB_PASSWORD`, `WORKER_DB_PASSWORD` и
+`S3_SECRET_KEY`. Один `compose.yaml` запускает все сервисы, а `worker-db-init`
+подготавливает схему Python в той же PostgreSQL базе до запуска worker.
+
 Сайт: <http://localhost:5173>. Запросы к `/api/*` проксируются в Go orchestrator.
 
 Проверка API: `curl http://localhost:5173/api/healthz`. Go API также доступен напрямую на <http://localhost:8080>.

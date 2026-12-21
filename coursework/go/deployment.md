@@ -1,11 +1,10 @@
 # Развёртывание Go orchestrator
 
-Общий запуск с PostgreSQL worker: [инструкция проекта](../deployment.md). Для Go нужен Docker Compose v2 либо Go 1.27.1 при локальном запуске. Создайте корневой `.env` из `.env.example`, задайте `GO_DB_NAME`, `GO_DB_USER`, `GO_DB_PASSWORD`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`.
+Общий запуск с PostgreSQL worker: [инструкция проекта](../deployment.md). Для Go нужен Docker Compose v2 либо Go 1.27.1 при локальном запуске. Создайте корневой `.env` из `.env.example`, задайте `GO_DB_NAME`, `GO_DB_USER`, `GO_DB_PASSWORD`, `WORKER_DB_PASSWORD`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`.
 
 ```sh
 cp .env.example .env
-export WORKER_DB_PASSWORD='локальный-пароль-роли-graph_worker'
-python3 coursework/deploy.py
+docker compose up -d --build
 docker compose ps
 curl http://localhost:8080/healthz
 curl http://localhost:8080/regions
@@ -31,6 +30,6 @@ Go получает `DSN` из окружения; в корневом `compose.
 
 Начальные данные: `backend/orchestrator-service/testdata/spb.geojson`. При запуске `runApp` создаёт бакет `regions`; затем `seedDemoRegion` при необходимости загружает файл в MinIO и регистрирует `spb.geojson` в PostgreSQL. Его ID виден в `GET /regions` и в логе `demo region ready`. Дополнительный SQL seed для графов не нужен: графы рассчитываются по запросу.
 
-Go и Python работают с одной PostgreSQL базой, но владеют разными схемами. После старта `public.regions` содержит демонстрационный регион, а `jobs`, `graphs`, `metrics`, `analysis_work_outcomes`, `outbox`, `inbox` заполняются при запросах пользователя и обмене с Kafka. Python таблицы `worker.*` подготавливаются отдельными командами `bootstrap`/`migrate` в общем скрипте.
+Go и Python работают с одной PostgreSQL базой, но владеют разными схемами. После старта `public.regions` содержит демонстрационный регион, а `jobs`, `graphs`, `metrics`, `analysis_work_outcomes`, `outbox`, `inbox` заполняются при запросах пользователя и обмене с Kafka. Python таблицы `worker.*` подготавливает сервис `worker-db-init` в том же Compose.
 
-Для базового запуска с Python в memory режиме доступна команда `docker compose up -d --build`. Команды `make migrate-status` и `make migrate-up` в `backend/orchestrator-service` управляют Go миграциями отдельно. Не запускайте `make migrate-down` на данных, которые нужно сохранить: откат до версии 0 удаляет таблицы Go.
+Команды `make migrate-status` и `make migrate-up` в `backend/orchestrator-service` управляют Go миграциями отдельно. Не запускайте `make migrate-down` на данных, которые нужно сохранить: откат до версии 0 удаляет таблицы Go.

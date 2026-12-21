@@ -41,7 +41,7 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
-В `.env` заполни `GO_DB_NAME`, `GO_DB_USER`, `GO_DB_PASSWORD`,
+В `.env` заполни `GO_DB_NAME`, `GO_DB_USER`, `GO_DB_PASSWORD`, `WORKER_DB_PASSWORD`,
 `S3_ACCESS_KEY` и `S3_SECRET_KEY`. Пример содержит имена базы и пользователя
 `orchestrator`; пароли замени своими. `.env` не коммитится.
 
@@ -51,7 +51,8 @@ docker compose ps
 docker compose logs -f orchestrator
 ```
 
-`make build` собирает образы и запускает четыре сервиса. MinIO собирается из
+`make build` собирает образы и запускает весь стек; `worker-db-init` автоматически
+готовит схему и миграции Python worker в общей PostgreSQL базе. MinIO собирается из
 исходников, поэтому первая сборка может занять несколько минут.
 `make run` запускает окружение без принудительной пересборки.
 

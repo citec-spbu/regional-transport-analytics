@@ -1,16 +1,15 @@
 # Развёртывание и начальные данные
 
-Требуется Docker Compose v2 и Python 3 на компьютере для скрипта. Команды выполнять из корня репозитория. Скопируйте `.env.example` в `.env` и задайте свои пароли Go PostgreSQL и MinIO. **Не публикуйте `.env`.**
+Требуется Docker Compose v2. Команды выполнять из корня репозитория. Скопируйте `.env.example` в `.env` и задайте свои `GO_DB_PASSWORD`, `WORKER_DB_PASSWORD` и `S3_SECRET_KEY`. **Не публикуйте `.env`.**
 
 ```sh
 cp .env.example .env
-export WORKER_DB_PASSWORD='локальный-пароль-роли-graph_worker'
-python3 coursework/deploy.py
+docker compose up -d --build
 ```
 
-`deploy.py` использует существующие `compose.yaml` и `backend/python/compose.worker-storage.yaml`. Он поднимает PostgreSQL 17, Kafka и MinIO, создаёт ограниченную роль и схему `worker`, применяет Python SQL-миграции и запускает стек с `WORKER_STORAGE=postgres`, `OSM_CACHE_BACKEND=postgres`. Go при запуске применяет свои миграции Goose. Скрипт повторяемый: уже созданная роль не получает новый пароль. Если пароль роли уже существует, используйте его в `WORKER_DB_PASSWORD`.
+Единственный корневой `compose.yaml` поднимает PostgreSQL 17, Kafka, MinIO, Go, Python и frontend. Одноразовый сервис `worker-db-init` после готовности PostgreSQL создаёт ограниченную роль и схему `worker`, затем применяет Python SQL-миграции. `graph-service` запускается после успешного завершения этого шага с `WORKER_STORAGE=postgres` и `OSM_CACHE_BACKEND=postgres`. Go при запуске применяет свои миграции Goose. Если роль уже существует, bootstrap не меняет её пароль; в `.env` должен остаться действующий `WORKER_DB_PASSWORD`.
 
-Если нужен базовый запуск без worker PostgreSQL, существующая команда `docker compose up -d --build` использует memory режим Python; для защиты постоянного хранения используйте скрипт выше.
+`coursework/deploy.py` — необязательная обёртка над этой же командой, если нужен запуск с ожиданием готовности сервисов. Для работы обёртки нужен Python 3 на компьютере.
 
 ## Структура и инициализация
 
@@ -31,4 +30,4 @@ curl http://localhost:8080/regions
 
 Интерфейс: <http://localhost:5173>. Для проверки миграций Python можно запустить `python -m graph_service.db check` внутри `graph-service` с настроенным `WORKER_DATABASE_DSN`; полный контроль версий при старте делает `db/runtime.py:check_schema`.
 
-Скрипт не удаляет volumes. Для остановки без удаления данных используйте `docker compose -f compose.yaml -f backend/python/compose.worker-storage.yaml down` (понадобятся те же переменные окружения override).
+Для остановки без удаления данных используйте `docker compose down`. Не добавляйте `--volumes`, если данные нужно сохранить.
