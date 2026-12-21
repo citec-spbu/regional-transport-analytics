@@ -448,4 +448,4 @@ python -m graph_service.db check
 # Материалы для защиты по базам данных
 
 ТЗ в XML/DTD, ER-модель, user stories, инструкции по запуску и тестам, описание
-транзакций находятся в [coursework/README.md](coursework/README.md).
+транзакций находятся в [общем комплекте](../../coursework/README.md), раздел Python.

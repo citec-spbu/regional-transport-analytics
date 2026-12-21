@@ -1,4 +1,4 @@
-# Транзакции
+# Транзакции Python worker
 
 Транзакция объединяет SQL-изменения: успешный блок фиксируется, при исключении PostgreSQL откатывает блок. Отправка в Kafka и подтверждение offset выполняются **после** транзакции БД и не являются её частью.
 
@@ -11,9 +11,6 @@
 | Завершение ветки | `completed`/`failed`, ошибка и `RESULT` в `outgoing_events` | Если событие не записалось, ветка не считается завершённой | `db/worker_repository.py:complete_branch` |
 | `CANCEL` | флаг отмены, незавершённые ветки, замещение pending событий, событие отмены | Согласованная отмена | `db/worker_repository.py:accept_cancel` |
 | Доставка события | смена `pending` на `sent` или запись последней ошибки | Отдельная короткая операция после попытки отправки | `db/worker_repository.py:_delivery` |
-| Go: новая задача | `public.jobs` + START в `public.outbox` | Команда не существует без задачи | `internal/adapter/postgres/job.go:CreateJob` |
-| Go: приём результата | `public.inbox` + статус/граф/метрики/ошибка | Дубли `message_id` не применяются второй раз | `internal/adapter/postgres/inbox.go:CreateAnalysisRes` |
-| Go: чтение результата | `REPEATABLE READ`, read-only | Согласованный снимок статуса и результатов веток | `internal/adapter/postgres/job.go:GetAnalysisResult` |
 
 Все операции Python над одной задачей используют `db/postgres_repository.py:PostgresWorkerRepository._session`: `pool.connection()`, `conn.transaction()`, `SELECT ... FOR UPDATE`. Блокировка строки задачи сериализует изменения её веток. Кэш rail OSM использует отдельное соединение с `INSERT ... ON CONFLICT DO UPDATE`; его запись не входит в транзакцию завершения задачи.
 

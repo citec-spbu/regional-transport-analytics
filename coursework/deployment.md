@@ -5,7 +5,7 @@
 ```sh
 cp .env.example .env
 export WORKER_DB_PASSWORD='локальный-пароль-роли-graph_worker'
-python3 backend/python/coursework/deploy.py
+python3 coursework/python/deploy.py
 ```
 
 `deploy.py` использует существующие `compose.yaml` и `backend/python/compose.worker-storage.yaml`. Он поднимает PostgreSQL 17, Kafka и MinIO, создаёт ограниченную роль и схему `worker`, применяет Python SQL-миграции и запускает стек с `WORKER_STORAGE=postgres`, `OSM_CACHE_BACKEND=postgres`. Go при запуске применяет свои миграции Goose. Скрипт повторяемый: уже созданная роль не получает новый пароль. Если пароль роли уже существует, используйте его в `WORKER_DB_PASSWORD`.
