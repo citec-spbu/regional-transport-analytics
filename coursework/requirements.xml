@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE requirements SYSTEM "requirements.dtd">
+<requirements version="1.0">
+  <metadata>
+    <title>Сервис анализа региональной транспортной сети: требования к хранению и обработке данных</title>
+    <status>Проект для согласования</status>
+    <date>2026-12-21</date>
+    <agreement>Факт согласования преподавателем подтверждается отдельно; данный файл сам по себе не является подтверждением.</agreement>
+  </metadata>
+  <goal>Пользователь выбирает регион и область, запускает анализ автомобильной или железнодорожной сети и просматривает граф и показатели. Состояние задачи и результаты должны сохраняться между перезапусками сервисов.</goal>
+  <scope>Веб-интерфейс React, Go HTTP orchestrator, Kafka, Python analysis worker, PostgreSQL, MinIO и внешний источник OpenStreetMap через Overpass.</scope>
+  <actors>
+    <actor id="analyst">Пользователь веб-интерфейса, исследующий транспортную сеть.</actor>
+    <actor id="operator">Разработчик или оператор, развёртывающий систему и выполняющий миграции.</actor>
+  </actors>
+  <functional>
+    <requirement id="F01" priority="must"><statement>Загружать и сохранять границу региона из GeoJSON, получать список и границы регионов.</statement><verification>HTTP API /regions и сценарий интерфейса выбора региона.</verification></requirement>
+    <requirement id="F02" priority="must"><statement>Выбирать один или несколько регионов, прямоугольную область анализа и виды транспорта road и rail.</statement><verification>Форма анализа и POST /analysis.</verification></requirement>
+    <requirement id="F03" priority="must"><statement>Создавать асинхронную задачу, показывать её состояние и принимать отмену.</statement><verification>POST /analysis, heartbeat, cancel и записи jobs/outbox.</verification></requirement>
+    <requirement id="F04" priority="must"><statement>Строить автомобильный и железнодорожный графы и рассчитывать показатели отдельно для каждого выбранного транспорта.</statement><verification>Тесты Python pipeline и ответ GET /analysis/result.</verification></requirement>
+    <requirement id="F05" priority="must"><statement>Сохранять команды, ветки задачи и исходящие события Python worker в PostgreSQL при включённом WORKER_STORAGE=postgres.</statement><verification>Интеграционные тесты worker repository с отдельной тестовой PostgreSQL.</verification></requirement>
+    <requirement id="F06" priority="must"><statement>Сохранять исходящие результаты до отправки в Kafka и повторять отправку после сбоя; повторная доставка команды не должна создавать дубликаты.</statement><verification>Тесты outbox, восстановления и повторного message_id.</verification></requirement>
+    <requirement id="F07" priority="should"><statement>Кэшировать успешные ответы Overpass для железнодорожного анализа в PostgreSQL с проверкой срока годности.</statement><verification>Тесты rail cache hit, expiry и refresh.</verification></requirement>
+    <requirement id="F08" priority="must"><statement>Возвращать граф, показатели, частичные результаты и ошибки анализа через HTTP API и отображать их в интерфейсе.</statement><verification>GET /analysis/result и тесты результата.</verification></requirement>
+  </functional>
+  <nonfunctional>
+    <requirement id="N01" priority="must"><statement>Версионировать схему PostgreSQL миграциями; изменение применённой миграции обнаруживать по контрольной сумме Python worker.</statement><verification>Тесты миграций и таблица worker.schema_migrations.</verification></requirement>
+    <requirement id="N02" priority="must"><statement>Изменять связанные записи задачи и события атомарно; применять миграцию и запись о её версии одной транзакцией.</statement><verification>Тесты отката результата и миграции.</verification></requirement>
+    <requirement id="N03" priority="must"><statement>Передавать параметры SQL отдельно от текста запроса и передавать реквизиты подключения через окружение.</statement><verification>Ревизия репозиториев и файлов Compose.</verification></requirement>
+    <requirement id="N04" priority="should"><statement>Поддерживать запуск тестов анализа без сетевого доступа к Overpass с локальными фикстурами.</statement><verification>Offline Python tests с MockKafkaTransport.</verification></requirement>
+  </nonfunctional>
+  <acceptance>
+    <criterion requirement="F01">Пользователь видит сохранённый регион после загрузки.</criterion>
+    <criterion requirement="F02">Задача получает выбранную область и список видов транспорта.</criterion>
+    <criterion requirement="F03">Задача имеет отслеживаемый статус.</criterion>
+    <criterion requirement="F04">Для выбранных видов транспорта появляются независимые результаты.</criterion>
+    <criterion requirement="F05">После перезапуска Python worker сохранённое состояние можно прочитать.</criterion>
+    <criterion requirement="F06">При сбое отправки событие остаётся pending и может быть повторено.</criterion>
+    <criterion requirement="F07">Повторный свежий rail-запрос не обращается к Overpass.</criterion>
+    <criterion requirement="F08">Результат и ошибка доступны через HTTP API.</criterion>
+    <criterion requirement="N01">Повторная миграция не изменяет готовую схему.</criterion>
+    <criterion requirement="N02">Ошибка записи события откатывает изменение ветки.</criterion>
+    <criterion requirement="N03">Пароли не присутствуют в исходном коде и примерах реальных команд.</criterion>
+    <criterion requirement="N04">Offline тесты выполняются без Overpass.</criterion>
+  </acceptance>
+</requirements>

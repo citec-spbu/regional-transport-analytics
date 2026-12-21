@@ -71,6 +71,25 @@ services:
       timeout: 5s
       retries: 10
 
+  worker-db-init:
+    build:
+      context: ./backend/python
+      dockerfile: Dockerfile
+    environment:
+      WORKER_ADMIN_DATABASE_DSN: "host=postgres port=5432 dbname=${GO_DB_NAME} user=${GO_DB_USER}"
+      WORKER_DATABASE_DSN: "host=postgres port=5432 dbname=${GO_DB_NAME} user=graph_worker"
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?Set WORKER_DB_PASSWORD in .env}
+      PGPASSWORD: ${GO_DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        python -m graph_service.db bootstrap
+        export PGPASSWORD="$$WORKER_DB_PASSWORD"
+        python -m graph_service.db migrate
+
   orchestrator:
     build:
       context: ./backend/orchestrator-service
@@ -117,11 +136,18 @@ services:
       CACHE_DIR: /app/cache
       OSM_OFFLINE_MODE: "${OSM_OFFLINE_MODE:-false}"
       PYTHONUNBUFFERED: "1"
+      WORKER_STORAGE: postgres
+      WORKER_DATABASE_DSN: "host=postgres port=5432 dbname=${GO_DB_NAME} user=graph_worker"
+      PGPASSWORD: ${WORKER_DB_PASSWORD:?Set WORKER_DB_PASSWORD in .env}
+      OSM_CACHE_BACKEND: postgres
+      OSM_CACHE_TTL_SECONDS: ${OSM_CACHE_TTL_SECONDS:-604800}
     volumes:
       - graph_data:/app/data
       - graph_cache:/app/cache
     depends_on:
       kafka-init:
+        condition: service_completed_successfully
+      worker-db-init:
         condition: service_completed_successfully
     restart: unless-stopped
     stop_grace_period: 15s

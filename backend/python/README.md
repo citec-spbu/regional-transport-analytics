@@ -420,6 +420,8 @@ src/graph_service/
 Kafka-воркер поддерживает `WORKER_STORAGE=memory` (по умолчанию) и
 `WORKER_STORAGE=postgres`. PostgreSQL-режим требует предварительной подготовки БД
 и не переключается на память при ошибке подключения.
+Корневой Docker Compose явно выбирает `postgres`; значение `memory` относится к
+запуску Python worker без этих переменных окружения.
 
 Команды выполняются из `backend/python` в активированном окружении. Для bootstrap
 задайте `WORKER_ADMIN_DATABASE_DSN` администратора существующей БД,
@@ -438,9 +440,15 @@ python -m graph_service.db check
 В Docker-сети адрес БД — `postgres:5432`, с хоста используется опубликованный порт.
 Для изолированной локальной БД предусмотрен `compose.postgres.yaml`; перед запуском
 нужно задать `WORKER_POSTGRES_ADMIN_PASSWORD`. Для основного стека используется
-`compose.worker-storage.yaml` вместе с корневым Compose после подготовки основной БД;
-нужны `WORKER_CONTAINER_DATABASE_DSN` и `WORKER_DB_PASSWORD`.
+корневой `compose.yaml`: сервис `worker-db-init` автоматически выполняет bootstrap
+и migrate до запуска `graph-service`. Задайте `WORKER_DB_PASSWORD` в корневом
+`.env`; отдельный Compose override не нужен.
 
 `OSM_CACHE_BACKEND=postgres` включает кэш исходных железнодорожных данных с TTL
 `OSM_CACHE_TTL_SECONDS` (по умолчанию 604800 секунд). `--refetch` в CLI обновляет данные.
 В офлайн-режиме загрузчик использует фикстуры без обращений к кэшу и Overpass.
+
+# Материалы для защиты по базам данных
+
+ТЗ в XML/DTD, ER-модель, user stories, инструкции по запуску и тестам, описание
+транзакций находятся в [общем комплекте](../../coursework/README.md), раздел Python.
