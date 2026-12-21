@@ -28,6 +28,7 @@ export { NodeCard } from './ui/NodeCard';
 export { selectMetrics } from './model/types';
 export { presentAnalysisResult } from './model/presentAnalysisResult';
 export { getNodeMetricRows, getNodeMetricValues } from './config/nodeMetrics';
+export { exportGraphCsv } from './lib/exportGraph';
 export { NodeCardOverlay } from './ui/NodeCardOverlay';
 
 export { GraphLegend } from './ui/GraphLegend';

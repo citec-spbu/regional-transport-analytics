@@ -31,6 +31,7 @@ import {
   type NodeSelection,
   NodeCard,
   isRetryableAnalysisRequest,
+  exportGraphCsv,
 } from '@/entities/analysis';
 import { ApiError } from '@/shared/api';
 import styles from './ResultPage.module.css';
@@ -304,6 +305,14 @@ function JobResult({ jobId }: { jobId: string }) {
         <p role="status">Анализ отменён. Доступен ранее построенный граф.</p>
       )}
       {graph && !graph.nodes.length && <p>Граф в выбранной области пуст.</p>}
+      {hasGraph && graph && (
+        <section className={styles.export} aria-label="Выгрузка графа">
+          <h4>Выгрузить граф</h4>
+          <div className={styles.exportButtons}>
+            <Button onClick={() => exportGraphCsv(graph, jobId)}>CSV</Button>
+          </div>
+        </section>
+      )}
 
       {panelModes.length > 0 && (
         <fieldset className={styles.layers}>

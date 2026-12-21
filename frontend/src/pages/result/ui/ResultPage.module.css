@@ -33,6 +33,20 @@
   gap: 8px;
 }
 
+.export {
+  margin-top: 16px;
+}
+
+.export h4 {
+  margin-bottom: 8px;
+}
+
+.exportButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* Ошибки анализа и получения задачи. */
 .error {
   color: var(--error-msg);
