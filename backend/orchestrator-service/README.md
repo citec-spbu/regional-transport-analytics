@@ -1,8 +1,5 @@
 # Go-бэкенд: orchestrator
 
-Материалы для защиты по базам данных: [общий комплект](../../coursework/README.md),
-[раздел Go](../../coursework/go/README.md).
-
 Сервис запускает HTTP `GET /healthz` и `POST /analysis?job_id=<UUID>`,
 подключается к PostgreSQL, применяет SQL-миграции через Goose и подготавливает
 демонстрационный регион СПб в MinIO и PostgreSQL. Создание задачи сохраняет
